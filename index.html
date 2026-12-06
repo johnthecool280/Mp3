@@ -1041,7 +1041,7 @@ function buzzc(){var n=2048,c=new Float32Array(n),o=Math.tanh(.3);for(var i=0;i<
 function curve(){var n=2048,c=new Float32Array(n);for(var i=0;i<n;i++){var x=i*2/(n-1)-1;c[i]=Math.tanh(3*x)}return c}
 function build(){
   ac=new (window.AudioContext||window.webkitAudioContext)();
-  var s=ac.createMediaElementSource(v);
+  var s;try{s=ac.createMediaElementSource(v)}catch(e){s=ac.createGain()}
   N.low=bq('lowshelf',140);N.punch=bq('peaking',70,1);N.mud=bq('peaking',320,1);N.pres=bq('peaking',3200,.9);N.air=bq('highshelf',8000);
   N.pre=ac.createGain();
   N.comp=ac.createDynamicsCompressor();N.comp.threshold.value=-34;N.comp.knee.value=12;N.comp.attack.value=.005;N.comp.release.value=.2;
@@ -1204,7 +1204,18 @@ var __onF=function(e){
     var was=!v.paused,t=v.currentTime||0;if(was)v.pause();
     P.buf=b;P.off=Math.min(t,b.duration);setRate();
     spn('');if(was)bPlay();else upd()}).catch(function(){if(cur===f)spn('Smooth preview isn\u2019t available for this video, so slowing it down here may stutter.')})}
-};$('f').addEventListener('change',__onF);window.__openFile=function(f){__onF({target:{files:[f]}})};window.__readTags=function(f){return readTags(f)};window.__seekBegin=function(){if(P.buf&&!exporting&&P.on){bStop(true);P.rs=true}};window.__seekT=function(t){if(P.buf&&!exporting){P.off=t;upd()}else v.currentTime=t};window.__seekEnd=function(){if(P.rs){P.rs=false;if(P.buf&&!exporting)bPlay()}};window.__buf=function(){return P.buf};window.__rate=function(){try{return exporting?1:rateNow()}catch(e){return 1}};window.__acState=function(){return ac?ac.state:'none'};window.__resume=function(){try{return ac?ac.resume():Promise.resolve()}catch(e){return Promise.resolve()}};window.__peaks=function(bps){var b=P.buf;if(!b)return null;var n=Math.ceil(b.duration*bps),o=new Float32Array(n),sz=Math.max(1,Math.floor(b.sampleRate/bps)),mx=1e-4,c,i,k;for(c=0;c<b.numberOfChannels;c++){var a=b.getChannelData(c);for(i=0;i<n;i++){var st=i*sz,e=Math.min(a.length,st+sz),m=0;for(k=st;k<e;k+=4){var x=a[k];if(x<0)x=-x;if(x>m)m=x}if(m>o[i])o[i]=m}}for(i=0;i<n;i++)if(o[i]>mx)mx=o[i];for(i=0;i<n;i++)o[i]=Math.sqrt(o[i]/mx);return o};
+};$('f').addEventListener('change',__onF);window.__openFile=function(f){__onF({target:{files:[f]}})};window.__readTags=function(f){return readTags(f)};window.__seekBegin=function(){if(P.buf&&!exporting&&P.on){bStop(true);P.rs=true}};window.__seekT=function(t){if(P.buf&&!exporting){P.off=t;upd()}else v.currentTime=t};window.__seekEnd=function(){if(P.rs){P.rs=false;if(P.buf&&!exporting)bPlay()}};window.__buf=function(){return P.buf};window.__rate=function(){try{return exporting?1:rateNow()}catch(e){return 1}};window.__live=function(){return ac?{s:ac.state,t:ac.currentTime}:null};
+window.__rebuild=function(){
+  if(!ac||exporting||!P.buf)return false;
+  var was=P.on;if(P.on)bStop(true);
+  try{ac.close()}catch(e){}
+  ac=null;N={};
+  try{build()}catch(x){return false}
+  try{apply()}catch(x){}
+  try{setRate()}catch(x){}
+  if(was)bPlay();
+  return true};
+window.__acState=function(){return ac?ac.state:'none'};window.__resume=function(){try{return ac?ac.resume():Promise.resolve()}catch(e){return Promise.resolve()}};window.__peaks=function(bps){var b=P.buf;if(!b)return null;var n=Math.ceil(b.duration*bps),o=new Float32Array(n),sz=Math.max(1,Math.floor(b.sampleRate/bps)),mx=1e-4,c,i,k;for(c=0;c<b.numberOfChannels;c++){var a=b.getChannelData(c);for(i=0;i<n;i++){var st=i*sz,e=Math.min(a.length,st+sz),m=0;for(k=st;k<e;k+=4){var x=a[k];if(x<0)x=-x;if(x>m)m=x}if(m>o[i])o[i]=m}}for(i=0;i<n;i++)if(o[i]>mx)mx=o[i];for(i=0;i<n;i++)o[i]=Math.sqrt(o[i]/mx);return o};
 /* ---- landscape stage: synced lyrics + dots ---- */
 var LOFF=-.25,origName='audio',LY={lines:[],idx:-2,tok:0,emb:false},lyEl=[$('l0'),$('l1'),$('l2')],dr=0;
 var mq=window.matchMedia('(orientation:landscape) and (max-height:500px)');
@@ -2160,8 +2171,13 @@ function want(on){var d=D();if(d&&!!d.isPlaying()!==on)$('pl').click()}
 /* play from the lock screen: start the silent track right now (inside the button press, so iOS allows it), wake the audio engine, then play */
 function startNow(){var s=mkSil();self=Date.now();var p=s.play();if(p&&p.catch)p.catch(function(){});
   try{if(window.__resume)window.__resume()}catch(e){}
-  var d=D();if(d&&!d.isPlaying())$('pl').click()}
-function stopNow(){var d=D();if(d&&d.isPlaying())$('pl').click();else startNow()}
+  var d=D();if(d&&!d.isPlaying())$('pl').click();
+  watch()}
+var wk=0;
+function watch(){clearTimeout(wk);var a=window.__live&&window.__live();if(!a)return;var t0=a.t;
+  wk=setTimeout(function(){var d=D(),b=window.__live&&window.__live();if(!d||!b||!d.isPlaying())return;
+    if(b.s!=='running'||b.t-t0<.25){try{if(window.__rebuild)window.__rebuild()}catch(e){}}},1100)}
+function stopNow(){var d=D();if(d&&d.isPlaying())$('pl').click();if(sil){self=Date.now();sil.pause()}}
 function mkSil(){if(sil)return sil;sil=new Audio();sil.setAttribute('playsinline','');sil.preload='auto';sUrl=wavUrl(1);sil.src=sUrl;
   sil.addEventListener('play',function(){if(Date.now()-self<700)return;startNow()});
   sil.addEventListener('pause',function(){if(Date.now()-self<700||sil.ended)return;want(false)});
@@ -2177,7 +2193,7 @@ function sync(){
   if(key!==sKey){sKey=key;self=Date.now();if(sUrl)URL.revokeObjectURL(sUrl);sUrl=wavUrl(dur);sil.src=sUrl;sil.load();var p0=sil.play();if(p0&&p0.catch)p0.catch(function(){});return}
   if(on)pausedAt=0;else if(!pausedAt)pausedAt=Date.now();
   /* keep the silent track running while paused (up to 30 min) so iPhone keeps the audio engine awake and play works again */
-  var keep=on||Date.now()-pausedAt<1800000,t=d.curT(),ok=sil.readyState>0;
+  var keep=on,t=d.curT(),ok=sil.readyState>0;
   if(on&&window.__acState&&window.__acState()!=='running'&&window.__resume)window.__resume();
   if(keep){
     if(sil.paused){self=Date.now();var p=sil.play();if(p&&p.catch)p.catch(function(){})}
