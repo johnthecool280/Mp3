@@ -1129,10 +1129,11 @@ function loop(){cancelAnimationFrame(P.lr);P.lr=requestAnimationFrame(function()
 function bPlay(btn){
   if(P.on||!P.buf||!ac)return;
   if(btn&&P.off>=P.buf.duration-.05)P.off=0;
-  var s=ac.createBufferSource();s.buffer=P.buf;P.r=rateNow();s.playbackRate.value=P.r;s.connect(N.in);
+  killAll();var s=ac.createBufferSource();P.all=[s];s.buffer=P.buf;P.r=rateNow();s.playbackRate.value=P.r;s.connect(N.in);
   s.onended=function(){if(P.src!==s)return;P.src=null;P.on=false;P.off=P.buf.duration;if(window.__rep&&!exporting){P.off=0;bPlay();return}ui(false);upd();draw(true)};
   P.src=s;P.ct=ac.currentTime;P.on=true;s.start(0,Math.min(P.off,Math.max(0,P.buf.duration-.001)));
   ui(true);draw();loop()}
+function killAll(){(P.all||[]).forEach(function(x){try{x.onended=null;x.stop()}catch(e){}try{x.disconnect()}catch(e){}});P.all=[]}
 function bStop(quiet){
   if(!P.on)return;
   P.off=curT();var s=P.src;P.src=null;P.on=false;
@@ -1215,7 +1216,7 @@ window.__rebuild=function(){
   try{setRate()}catch(x){}
   if(was)bPlay();
   return true};
-window.__acState=function(){return ac?ac.state:'none'};window.__resume=function(){try{return ac?ac.resume():Promise.resolve()}catch(e){return Promise.resolve()}};window.__peaks=function(bps){var b=P.buf;if(!b)return null;var n=Math.ceil(b.duration*bps),o=new Float32Array(n),sz=Math.max(1,Math.floor(b.sampleRate/bps)),mx=1e-4,c,i,k;for(c=0;c<b.numberOfChannels;c++){var a=b.getChannelData(c);for(i=0;i<n;i++){var st=i*sz,e=Math.min(a.length,st+sz),m=0;for(k=st;k<e;k+=4){var x=a[k];if(x<0)x=-x;if(x>m)m=x}if(m>o[i])o[i]=m}}for(i=0;i<n;i++)if(o[i]>mx)mx=o[i];for(i=0;i<n;i++)o[i]=Math.sqrt(o[i]/mx);return o};
+window.__pauseHard=function(){P.rs=false;if(P.on)bStop(true);killAll();P.src=null;P.on=false;try{ui(false)}catch(e){}};window.__acState=function(){return ac?ac.state:'none'};window.__resume=function(){try{return ac?ac.resume():Promise.resolve()}catch(e){return Promise.resolve()}};window.__peaks=function(bps){var b=P.buf;if(!b)return null;var n=Math.ceil(b.duration*bps),o=new Float32Array(n),sz=Math.max(1,Math.floor(b.sampleRate/bps)),mx=1e-4,c,i,k;for(c=0;c<b.numberOfChannels;c++){var a=b.getChannelData(c);for(i=0;i<n;i++){var st=i*sz,e=Math.min(a.length,st+sz),m=0;for(k=st;k<e;k+=4){var x=a[k];if(x<0)x=-x;if(x>m)m=x}if(m>o[i])o[i]=m}}for(i=0;i<n;i++)if(o[i]>mx)mx=o[i];for(i=0;i<n;i++)o[i]=Math.sqrt(o[i]/mx);return o};
 /* ---- landscape stage: synced lyrics + dots ---- */
 var LOFF=-.25,origName='audio',LY={lines:[],idx:-2,tok:0,emb:false},lyEl=[$('l0'),$('l1'),$('l2')],dr=0;
 var mq=window.matchMedia('(orientation:landscape) and (max-height:500px)');
@@ -2167,7 +2168,7 @@ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function wavUrl(sec){var n=8000*Math.max(2,Math.min(2400,Math.ceil(sec)+2)),b=new Uint8Array(44+n),v=new DataView(b.buffer),w=function(o,t){for(var i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i)};
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-function want(on){var d=D();if(d&&!!d.isPlaying()!==on)$('pl').click()}
+function want(on){var d=D();if(!d)return;if(on){if(!d.isPlaying())$('pl').click()}else if(window.__pauseHard)window.__pauseHard()}
 /* play from the lock screen: start the silent track right now (inside the button press, so iOS allows it), wake the audio engine, then play */
 function startNow(){var s=mkSil();self=Date.now();var p=s.play();if(p&&p.catch)p.catch(function(){});
   try{if(window.__resume)window.__resume()}catch(e){}
@@ -2177,11 +2178,11 @@ var wk=0;
 function watch(){clearTimeout(wk);var a=window.__live&&window.__live();if(!a)return;var t0=a.t;
   wk=setTimeout(function(){var d=D(),b=window.__live&&window.__live();if(!d||!b||!d.isPlaying())return;
     if(b.s!=='running'||b.t-t0<.25){try{if(window.__rebuild)window.__rebuild()}catch(e){}}},1100)}
-function stopNow(){var d=D();if(d&&d.isPlaying())$('pl').click();if(sil){self=Date.now();sil.pause()}}
+function stopNow(){if(window.__pauseHard)window.__pauseHard();if(sil){self=Date.now();sil.pause()}try{navigator.mediaSession.playbackState='paused'}catch(e){}}
 function mkSil(){if(sil)return sil;sil=new Audio();sil.setAttribute('playsinline','');sil.preload='auto';sUrl=wavUrl(1);sil.src=sUrl;
   sil.addEventListener('play',function(){if(Date.now()-self<700)return;startNow()});
   sil.addEventListener('pause',function(){if(Date.now()-self<700||sil.ended)return;want(false)});
-  sil.addEventListener('seeked',function(){if(Date.now()-self<700)return;var d=D();if(d&&d.durT()>0&&window.__seekT){window.__seekBegin();window.__seekT(sil.currentTime);window.__seekEnd()}});
+  sil.addEventListener('seeked',function(){if(Date.now()-self<700)return;var d=D();if(d&&d.durT()>0&&window.__seekT){if(d.isPlaying()){window.__seekBegin();window.__seekT(sil.currentTime);window.__seekEnd()}else window.__seekT(sil.currentTime)}});
   return sil}
 /* unlock the silent track on the first tap so it can start itself later */
 document.addEventListener('pointerup',function f(){var s=mkSil();self=Date.now();var p=s.play();if(p&&p.then)p.then(function(){self=Date.now();var d=D();if(!(d&&d.isPlaying()))s.pause()}).catch(function(){});document.removeEventListener('pointerup',f)},{passive:true});
