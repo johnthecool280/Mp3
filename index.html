@@ -1772,7 +1772,7 @@ if(ld('dun-vdots')==='1')setDots(true);
 <div class="lpg" id="lhome">
 <div class="lhd"><button class="lbtn" id="ladd" type="button" aria-label="Add" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><div class="lttl">Library</div><button class="lbtn" id="lsrch" type="button" aria-label="Search audios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button></div>
 <div class="lgrid" id="lgrid"></div><p class="lemp" id="lemp"></p>
-<p class="lbld">Build 58 &middot; <button type="button" id="llog">Show log</button></p>
+<p class="lbld">Build 59 &middot; <button type="button" id="llog">Show log</button></p>
 </div>
 <div class="lsub" id="lsub" data-m="all">
 <div class="lhd"><button class="lbtn" id="lback" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div class="lstt" id="lstt"></div><button class="lbtn" id="lshf" type="button" aria-pressed="false" aria-label="Shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button><button class="lbtn" id="ldel" type="button" aria-label="Playlist options">&#8943;</button>
@@ -2197,11 +2197,11 @@ function endS(){if(!g)return;var q=g;g=null;if(q.lock!==1)return;var tg=lp>.5?1:
 document.addEventListener('touchend',endS,{passive:true});document.addEventListener('touchcancel',endS,{passive:true});
 lib.addEventListener('scroll',function(){lib.scrollLeft=0;lib.scrollTop=0});
 window.addEventListener('resize',function(){setL(lp)});
-if(window.__dbg)window.__dbg('app start, build 58');
+if(window.__dbg)window.__dbg('app start, build 59');
 function showLog(){
   var l=[];try{l=JSON.parse(localStorage.getItem('dun-dbg')||'[]')}catch(e){}
   var txt=l.length?l.join('\n'):'No log yet. Play an audio, lock the phone for 10 seconds, then come back.';
-  var c=$('lacb');c.textContent='';c.appendChild(el('div','lch','Log (build 58)'));
+  var c=$('lacb');c.textContent='';c.appendChild(el('div','lch','Log (build 59)'));
   var pre=el('pre','llogt',txt);c.appendChild(pre);
   var b=function(t,fn){var x=el('button','lmb',t);x.type='button';x.onclick=fn;c.appendChild(x)};
   b('Copy',function(){try{navigator.clipboard.writeText(txt);toast('Copied')}catch(e){toast('Could not copy')}});
@@ -2241,7 +2241,7 @@ function watch(){clearTimeout(wk);if(window.__nat&&window.__nat())return;var a=w
 function stopNow(){if(window.__pauseHard)window.__pauseHard();if(sil){self=Date.now();sil.pause()}try{navigator.mediaSession.playbackState='paused'}catch(e){}}
 function mkSil(){if(sil)return sil;sil=new Audio();sil.setAttribute('playsinline','');sil.preload='auto';sUrl=wavUrl(1);sil.src=sUrl;
   sil.addEventListener('play',function(){if(Date.now()-self<700)return;startNow()});
-  sil.addEventListener('pause',function(){if(Date.now()-self<700||sil.ended)return;want(false)});
+  sil.addEventListener('pause',function(){if(Date.now()-self<700||sil.ended)return;/* the phone pauses this silent track on its own (locking, calls): that is not a real pause, so leave the real audio alone */if(window.__dbg)window.__dbg('silent track paused by the phone, hidden='+document.hidden+' playing='+(D()&&D().isPlaying()))});
   sil.addEventListener('seeked',function(){if(Date.now()-self<700)return;var d=D();if(d&&d.durT()>0&&window.__seekT){if(d.isPlaying()){window.__seekBegin();window.__seekT(sil.currentTime);window.__seekEnd()}else window.__seekT(sil.currentTime)}});
   return sil}
 /* unlock the silent track on the first tap so it can start itself later */
