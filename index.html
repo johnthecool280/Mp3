@@ -1213,6 +1213,7 @@ var __onF=function(e){
     spn('');if(was)bPlay();else upd()}).catch(function(){if(cur===f)spn('Smooth preview isn\u2019t available for this video, so slowing it down here may stutter.')})}
 };$('f').addEventListener('change',__onF);window.__openFile=function(f){__onF({target:{files:[f]}})};window.__readTags=function(f){return readTags(f)};window.__seekBegin=function(){if(NV.on)return;if(P.buf&&!exporting&&P.on){bStop(true);P.rs=true}};window.__seekT=function(t){if(NV.on){NV.el.currentTime=t;return}if(P.buf&&!exporting){P.off=t;upd()}else v.currentTime=t};window.__seekEnd=function(){if(P.rs){P.rs=false;if(P.buf&&!exporting)bPlay()}};window.__buf=function(){return P.buf};window.__rate=function(){try{return exporting?1:rateNow()}catch(e){return 1}};function dbg(m){try{var a=JSON.parse(localStorage.getItem('dun-dbg')||'[]');a.push(new Date().toTimeString().slice(0,8)+' '+m);localStorage.setItem('dun-dbg',JSON.stringify(a.slice(-60)))}catch(x){}}
 window.__dbg=dbg;
+window.__state=function(){try{return 'on='+P.on+' buf='+!!P.buf+' ctx='+(ac&&ac.state)+' vpaused='+v.paused+' t='+curT().toFixed(1)+' dur='+durT().toFixed(1)+' nat='+NV.on}catch(e){return 'err'}};
 /* native background player: when the phone locks, the audio moves to a normal audio element, which iPhone lets keep playing */
 function natEl(){if(!NV.el){var e=new Audio();e.preload='auto';e.setAttribute('playsinline','');try{e.preservesPitch=false;e.webkitPreservesPitch=false}catch(x){}
   e.addEventListener('play',function(){dbg('native play event');if(NV.on){ui(true);loop()}});
@@ -1771,7 +1772,7 @@ if(ld('dun-vdots')==='1')setDots(true);
 <div class="lpg" id="lhome">
 <div class="lhd"><button class="lbtn" id="ladd" type="button" aria-label="Add" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><div class="lttl">Library</div><button class="lbtn" id="lsrch" type="button" aria-label="Search audios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button></div>
 <div class="lgrid" id="lgrid"></div><p class="lemp" id="lemp"></p>
-<p class="lbld">Build 57 &middot; <button type="button" id="llog">Show log</button></p>
+<p class="lbld">Build 58 &middot; <button type="button" id="llog">Show log</button></p>
 </div>
 <div class="lsub" id="lsub" data-m="all">
 <div class="lhd"><button class="lbtn" id="lback" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div class="lstt" id="lstt"></div><button class="lbtn" id="lshf" type="button" aria-pressed="false" aria-label="Shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button><button class="lbtn" id="ldel" type="button" aria-label="Playlist options">&#8943;</button>
@@ -2039,13 +2040,14 @@ function play(a,nm){
 function go(a,tries){
   tx('audios','readonly',function(s){return s.get(a.id)}).then(function(r){
     if(PA!==a)return;var rec=(r&&r.file)?r:a;
+    if(window.__dbg)window.__dbg('library opens: '+a.name);
     var nf=new File([rec.file],rec.fname||rec.name,{type:rec.file.type||''});
     if(document.hidden&&window.__nat&&window.__nat()&&window.__natOpen){window.__natOpen(nf);return}
     if(window.__nat&&window.__nat()&&window.__natOff)window.__natOff();
     window.__openFile(nf);
     clearInterval(api);var n=0;api=setInterval(function(){n++;var D=window.__DUN;
       if(PA!==a){clearInterval(api);return}
-      if(D&&D.durT()>0&&!D.isPlaying()&&!$('app').classList.contains('hide')){clearInterval(api);$('pl').click()}else if(n>40)clearInterval(api)},150);
+      if(D&&D.durT()>0&&!D.isPlaying()&&!$('app').classList.contains('hide')){clearInterval(api);if(window.__dbg)window.__dbg('autoplay');$('pl').click()}else if(n>40){clearInterval(api);if(window.__dbg)window.__dbg('autoplay gave up | '+(window.__state&&window.__state()))}},150);
     setTimeout(function(){var D=window.__DUN;if(PA!==a||(D&&D.durT()>0))return;
       if(tries<1)go(a,tries+1);else toast('Could not load this audio. Try another one or add it again.')},5000)
   }).catch(function(){if(tries<1&&PA===a)go(a,tries+1)})}
@@ -2195,11 +2197,11 @@ function endS(){if(!g)return;var q=g;g=null;if(q.lock!==1)return;var tg=lp>.5?1:
 document.addEventListener('touchend',endS,{passive:true});document.addEventListener('touchcancel',endS,{passive:true});
 lib.addEventListener('scroll',function(){lib.scrollLeft=0;lib.scrollTop=0});
 window.addEventListener('resize',function(){setL(lp)});
-if(window.__dbg)window.__dbg('app start, build 57');
+if(window.__dbg)window.__dbg('app start, build 58');
 function showLog(){
   var l=[];try{l=JSON.parse(localStorage.getItem('dun-dbg')||'[]')}catch(e){}
   var txt=l.length?l.join('\n'):'No log yet. Play an audio, lock the phone for 10 seconds, then come back.';
-  var c=$('lacb');c.textContent='';c.appendChild(el('div','lch','Log (build 57)'));
+  var c=$('lacb');c.textContent='';c.appendChild(el('div','lch','Log (build 58)'));
   var pre=el('pre','llogt',txt);c.appendChild(pre);
   var b=function(t,fn){var x=el('button','lmb',t);x.type='button';x.onclick=fn;c.appendChild(x)};
   b('Copy',function(){try{navigator.clipboard.writeText(txt);toast('Copied')}catch(e){toast('Could not copy')}});
@@ -2284,12 +2286,12 @@ if('mediaSession' in navigator){
 setInterval(function(){if(!meta&&D()&&D().durT()>0){var n=$('nm');meta={title:(n&&n.textContent.trim())||'DUN',artist:'DUN',album:'',artwork:[]};put()}},1000);
 /* locking the phone: hand the audio to the native player so it keeps playing; tapping the app later brings the effects back */
 function away(e){var d=D(),hid=document.hidden||(e&&e.type!=='visibilitychange');
-  if(window.__dbg)window.__dbg((e?e.type:'?')+' hidden='+document.hidden+' playing='+(d&&d.isPlaying()));
+  if(window.__dbg)window.__dbg((e?e.type:'?')+' hidden='+document.hidden+' playing='+(d&&d.isPlaying())+' | '+(window.__state&&window.__state()));
   if(hid&&d&&d.isPlaying()&&window.__natOn)window.__natOn(false)}
 document.addEventListener('visibilitychange',function(e){if(document.hidden)away(e);else{if(window.__dbg)window.__dbg('visible');if(window.__resume)window.__resume()}});
 window.addEventListener('pagehide',away);document.addEventListener('freeze',away);
 document.addEventListener('pointerup',function(){if(!document.hidden&&window.__nat&&window.__nat()&&window.__natReturn)window.__natReturn()},{passive:true});
-$('pl').addEventListener('click',function(){setTimeout(function(){var d=D();if(d&&d.isPlaying())watch()},80)});
+$('pl').addEventListener('click',function(){setTimeout(function(){var d=D();if(window.__dbg)window.__dbg('play button -> playing='+(d&&d.isPlaying())+' | '+(window.__state&&window.__state()));if(d&&d.isPlaying())watch()},80)});
 })();
 </script>
 <script>
