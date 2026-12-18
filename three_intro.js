@@ -45,8 +45,8 @@
       // Stylized articulated hand: palm, wrist, four fingers and thumb.
       hand=new THREE.Group();scene.add(hand);hand.position.set(3.5,.75,1.1);hand.rotation.z=-.3;
       var skin=mat(0xb87955,.72),skinLight=mat(0xd59a72,.68);var palm=new THREE.Mesh(new THREE.BoxGeometry(.85,.34,.24),skin);palm.castShadow=true;hand.add(palm);
-      for(i=0;i<4;i++){var f=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.42,4,8),skinLight);f.rotation.z=-.1+i*.07;f.position.set(-.22+i*.16,.27,0);hand.add(f);}
-      var thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.32,4,8),skin);thumb.rotation.z=-.95;thumb.position.set(-.48,.02,.03);hand.add(thumb);
+      for(i=0;i<4;i++){var f=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.42,12),skinLight);f.rotation.z=-.1+i*.07;f.position.set(-.22+i*.16,.27,0);hand.add(f);}
+      var thumb=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.32,12),skin);thumb.rotation.z=-.95;thumb.position.set(-.48,.02,.03);hand.add(thumb);
       var floor=box(scene,14,.18,12,mat(0x21150e),0,-.05,1);floor.receiveShadow=true;
       // Dust motes catch the warm beam.
       var count=180,positions=new Float32Array(count*3);for(i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*9;positions[i*3+1]=Math.random()*6;positions[i*3+2]=(Math.random()-.5)*4;}
