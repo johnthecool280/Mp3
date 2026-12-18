@@ -3,7 +3,18 @@
   var canvas=document.createElement('canvas'); canvas.id='vi3dCanvas'; canvas.setAttribute('aria-hidden','true'); root.appendChild(canvas);
   var style=document.createElement('style'); style.textContent='#vi3dCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2}#vinylIntro.vi-3d-ready .vi-room{opacity:0!important}#vinylIntro.vi-3d-ready #vi3dCanvas{opacity:1}#vi3dCanvas{opacity:0;transition:opacity .45s ease}'; document.head.appendChild(style);
   var started=false,active=false,raf=0,scene,camera,renderer,rig,sleeve,disc,hand,fade, dust, dustGeo, dustMat, coverMat;
-  function loadThree(cb){ if(window.THREE){cb();return;} var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js'; s.onload=cb; s.onerror=function(){}; document.head.appendChild(s); }
+  function loadThree(cb){
+    if(window.THREE){cb();return;}
+    var urls=[
+      'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js',
+      'https://unpkg.com/three@0.159.0/build/three.min.js'
+    ];
+    function tryNext(){
+      if(!urls.length){console.error('[DUN intro] Could not load the compatible Three.js build; keeping the CSS intro fallback.');return;}
+      var s=document.createElement('script');s.src=urls.shift();s.onload=cb;s.onerror=function(){s.remove();tryNext();};document.head.appendChild(s);
+    }
+    tryNext();
+  }
   function mat(color,roughness,metalness){return new THREE.MeshStandardMaterial({color:color,roughness:roughness==null?.75:roughness,metalness:metalness||0});}
   function box(parent,w,h,d,m,x,y,z){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o;}
   function cylinder(parent,r1,r2,h,m,x,y,z,seg){var o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg||48),m);o.position.set(x,y,z);parent.add(o);return o;}
