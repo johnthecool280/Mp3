@@ -14,7 +14,7 @@
 #hint{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font-size:11px;letter-spacing:.04em;color:#cbd1dc;background:#101319dc;border:1px solid #ffffff25;border-radius:18px;padding:8px 12px;max-width:94vw;text-align:center}
 #panel{position:fixed;z-index:5;left:50%;bottom:48px;transform:translateX(-50%);width:min(520px,94vw);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px;border:1px solid #ffffff28;border-radius:16px;background:#080a0fdd;backdrop-filter:blur(12px)}
 #panel button,#panel label{position:static;transform:none;border:1px solid #ffffff55;border-radius:22px;background:#e9edf5;color:#080a10;font-weight:700;padding:9px 13px;font-size:12px;cursor:pointer}
-#panel button:disabled{opacity:.4}#panel input[type=file]{display:none}
+#panel button:disabled{opacity:.4}#panel input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #trackName{width:100%;text-align:center;color:#dce2ec;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #seek{width:min(280px,65vw);accent-color:white}#clock{font-size:10px;color:#dce2ec;font-variant-numeric:tabular-nums}
 @media(max-height:520px){#panel{bottom:34px;padding:6px;gap:5px}#panel button,#panel label{padding:7px 10px}#hint{bottom:5px}#bars{margin-bottom:8px}}
@@ -24,8 +24,8 @@
 <div id="stage"></div><div id="overlay"><div id="logo">DUN</div><div id="musicLayer"><div id="bars"></div><div id="lyrics"><div class="faded"> </div><div>Lyrics appear here</div><div class="faded"> </div></div></div></div>
 <div id="status">DUN INTRO · LIVE AUDIO READY</div>
 <div id="panel">
- <label for="audioFile">CHOOSE SONG</label><input id="audioFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg">
- <label for="lrcFile">LOAD .LRC LYRICS</label><input id="lrcFile" type="file" accept=".lrc,text/plain">
+ <label for="audioFile">CHOOSE SONG</label><input id="audioFile" type="file">
+ <label for="lrcFile">LOAD .LRC LYRICS</label><input id="lrcFile" type="file">
  <button id="start" disabled>PLAY INTRO + SONG</button><button id="pause" disabled>PAUSE</button>
  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek song"><span id="clock">0:00 / 0:00</span>
  <div id="trackName">Choose an audio file to begin</div>
