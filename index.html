@@ -2537,9 +2537,10 @@ if(sv==='1'){c.classList.add('vc','vi');ui(true)}
     if(u){cover.src=u;cover.style.display='block'}
     else{cover.removeAttribute('src');cover.style.display='none'}
   }
-  function playIntro(done){
-    if(busy)return;
-    busy=true;coverNow();
+  function startIntro(useCssFallback,done){
+    if(!busy)return;
+    window.__DUN_3D_INTRO_FORCE_CSS=!!useCssFallback;
+    if(useCssFallback)intro.classList.remove('vi-3d-ready');
     intro.classList.remove('vi-run');
     void intro.offsetWidth;
     intro.classList.add('vi-run');
@@ -2548,9 +2549,40 @@ if(sv==='1'){c.classList.add('vc','vi');ui(true)}
     timer=setTimeout(function(){
       intro.classList.remove('vi-run');
       intro.setAttribute('aria-hidden','true');
+      window.__DUN_3D_INTRO_FORCE_CSS=false;
       busy=false;
       if(done)done();
     },6100);
+  }
+  function playIntro(done){
+    if(busy)return;
+    busy=true;coverNow();
+    var status=window.__DUN_3D_INTRO_STATUS;
+    if(status==='ready'){startIntro(false,done);return;}
+    if(status!=='loading'){startIntro(true,done);return;}
+
+    // Wait for the actual 3D model before starting the six-second sequence.
+    // If loading fails or takes too long, use the CSS fallback instead.
+    var settled=false,waitTimer=null;
+    function finishWait(){
+      if(settled)return;
+      var current=window.__DUN_3D_INTRO_STATUS;
+      if(current!=='ready'&&current!=='failed')return;
+      settled=true;
+      clearTimeout(waitTimer);
+      window.removeEventListener('dun3dintrostatus',onStatus);
+      startIntro(current!=='ready',done);
+    }
+    function onStatus(){finishWait();}
+    window.addEventListener('dun3dintrostatus',onStatus);
+    waitTimer=setTimeout(function(){
+      if(settled)return;
+      settled=true;
+      window.removeEventListener('dun3dintrostatus',onStatus);
+      window.__DUN_3D_INTRO_STATUS='failed';
+      startIntro(true,done);
+    },20000);
+    finishWait();
   }
 
   btn.addEventListener('click',function(e){

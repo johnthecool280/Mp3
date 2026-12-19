@@ -1,7 +1,13 @@
 (function(){
   'use strict';
+  window.__DUN_3D_INTRO_STATUS='loading';
+  window.__DUN_3D_INTRO_FORCE_CSS=false;
+  function reportStatus(status,error){
+    window.__DUN_3D_INTRO_STATUS=status;
+    try{window.dispatchEvent(new CustomEvent('dun3dintrostatus',{detail:{status:status,message:error?String(error):''}}));}catch(e){}
+  }
   var root=document.getElementById('vinylIntro');
-  if(!root)return;
+  if(!root){reportStatus('failed','Intro container was not found');return;}
 
   var canvas=document.createElement('canvas');
   canvas.id='vi3dCanvas';
@@ -33,6 +39,7 @@
     }).catch(function(err){
       loadFailed=true;
       console.warn('[DUN intro] 3D modules unavailable; using the built-in CSS intro.',err);
+      reportStatus('failed',err);
     });
   }
 
@@ -158,20 +165,18 @@
         resize();
         window.addEventListener('resize',resize,{passive:true});
         loaded=true;
-        // The intro may already be running if the GLB took longer to download.
-        // Start the 3D sequence now instead of leaving the CSS fallback visible.
-        if(root.classList.contains('vi-run')){
-          start();
-        }else{
-          root.classList.add('vi-3d-ready');
-        }
+        reportStatus('ready');
+        // The intro controller waits for this signal before starting the sequence.
+        if(root.classList.contains('vi-run')&&!window.__DUN_3D_INTRO_FORCE_CSS)start();
       },undefined,function(err){
         loadFailed=true;
         console.warn('[DUN intro] Could not load Dun_Intro_Full_Scene.glb; using CSS fallback.',err);
+        reportStatus('failed',err);
       });
     }catch(err){
       loadFailed=true;
       console.warn('[DUN intro] 3D setup failed; using CSS fallback.',err);
+      reportStatus('failed',err);
     }
   }
 
@@ -206,7 +211,7 @@
   }
 
   function start(){
-    if(!loaded||!renderer)return;
+    if(!loaded||!renderer||window.__DUN_3D_INTRO_FORCE_CSS||active)return;
     root.classList.add('vi-3d-ready');
     active=true;
     startAt=performance.now();
