@@ -39,7 +39,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const host=document.querySelector('#stage'),logo=document.querySelector('#logo'),music=document.querySelector('#musicLayer'),btn=document.querySelector('#start');
 const audio=document.querySelector('#audio'),audioFile=document.querySelector('#audioFile'),lrcFile=document.querySelector('#lrcFile'),pauseBtn=document.querySelector('#pause'),seek=document.querySelector('#seek'),clock=document.querySelector('#clock'),trackName=document.querySelector('#trackName'),status=document.querySelector('#status');
-let audioURL=null,lyrics=[],audioCtx=null,analyser=null,sourceNode=null,freq=null,seekDragging=false;
+let audioURL=null,lyrics=[],embeddedLyricsText='',audioCtx=null,analyser=null,sourceNode=null,freq=null,seekDragging=false;
 document.querySelector('#chooseSong').addEventListener('click',()=>audioFile.click());
 document.querySelector('#chooseLrc').addEventListener('click',()=>lrcFile.click());
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050608);scene.fog=new THREE.Fog(0x050608,8,18);
@@ -69,8 +69,28 @@ function setupAudioGraph(){
  if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC){status.textContent='AUDIO ANALYSIS NOT SUPPORTED IN THIS BROWSER';return false;}audioCtx=new AC();analyser=audioCtx.createAnalyser();analyser.fftSize=128;analyser.smoothingTimeConstant=.78;sourceNode=audioCtx.createMediaElementSource(audio);sourceNode.connect(analyser);analyser.connect(audioCtx.destination);freq=new Uint8Array(analyser.frequencyBinCount);}
  if(audioCtx.state==='suspended')audioCtx.resume();return true;
 }
-audioFile.addEventListener('change',()=>{const f=audioFile.files?.[0];if(!f)return;if(audioURL)URL.revokeObjectURL(audioURL);audioURL=URL.createObjectURL(f);audio.src=audioURL;audio.load();trackName.textContent=f.name;btn.disabled=false;pauseBtn.disabled=false;status.textContent='SONG READY · LOAD LRC FOR TIMED LYRICS';});
+audioFile.addEventListener('change',async()=>{const f=audioFile.files?.[0];if(!f)return;if(audioURL)URL.revokeObjectURL(audioURL);audioURL=URL.createObjectURL(f);audio.src=audioURL;audio.load();trackName.textContent=f.name;btn.disabled=false;pauseBtn.disabled=false;lyrics=[];embeddedLyricsText='';renderLyrics(0);status.textContent='READING EMBEDDED LYRICS…';try{embeddedLyricsText=await readEmbeddedID3Lyrics(f);if(embeddedLyricsText){audio.addEventListener('loadedmetadata',()=>{const lines=embeddedLyricsText.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);const duration=Number.isFinite(audio.duration)?audio.duration:0;lyrics=lines.map((text,i)=>({time:duration?i*duration/lines.length:0,text}));status.textContent='EMBEDDED LYRICS FOUND · '+lines.length+' LINES';renderLyrics(audio.currentTime||0);},{once:true});if(audio.readyState>=1){const lines=embeddedLyricsText.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);const duration=Number.isFinite(audio.duration)?audio.duration:0;lyrics=lines.map((text,i)=>({time:duration?i*duration/lines.length:0,text}));status.textContent='EMBEDDED LYRICS FOUND · '+lines.length+' LINES';renderLyrics(audio.currentTime||0);}}else{status.textContent='SONG READY · NO READABLE ID3 LYRICS FOUND';}}catch(err){status.textContent='SONG READY · COULD NOT READ EMBEDDED LYRICS';console.warn(err);}});
 lrcFile.addEventListener('change',async()=>{const f=lrcFile.files?.[0];if(!f)return;const raw=await f.text();lyrics=parseLRC(raw);status.textContent=lyrics.length?`LYRICS LOADED · ${lyrics.length} TIMED LINES`:'NO TIMED LINES FOUND IN LRC';renderLyrics(0);});
+async function readEmbeddedID3Lyrics(file){
+ const bytes=new Uint8Array(await file.slice(0,4*1024*1024).arrayBuffer());
+ if(bytes.length<10||String.fromCharCode(...bytes.slice(0,3))!=='ID3')return '';
+ const version=bytes[3],tagSize=((bytes[6]&127)<<21)|((bytes[7]&127)<<14)|((bytes[8]&127)<<7)|(bytes[9]&127);
+ let pos=10,end=Math.min(bytes.length,10+tagSize),found='';
+ const decode=(arr,enc)=>{try{if(enc===1)return new TextDecoder('utf-16').decode(arr);if(enc===2)return new TextDecoder('utf-16be').decode(arr);if(enc===3)return new TextDecoder('utf-8').decode(arr);return new TextDecoder('windows-1252').decode(arr);}catch{return new TextDecoder().decode(arr);}};
+ while(pos+10<=end){
+  const id=String.fromCharCode(...bytes.slice(pos,pos+4));if(!/^[A-Z0-9]{4}$/.test(id))break;
+  const size=version===4?((bytes[pos+4]&127)<<21)|((bytes[pos+5]&127)<<14)|((bytes[pos+6]&127)<<7)|(bytes[pos+7]&127):((bytes[pos+4]<<24)|(bytes[pos+5]<<16)|(bytes[pos+6]<<8)|bytes[pos+7]);
+  pos+=10;if(size<=0||pos+size>end)break;
+  if(id==='USLT'){
+   const frame=bytes.slice(pos,pos+size),enc=frame[0],start=4,step=(enc===1||enc===2)?2:1;let term=start;
+   while(term+step<=frame.length&&!(frame[term]===0&&(step===1||frame[term+1]===0)))term+=step;
+   const lyricStart=Math.min(frame.length,term+step),text=decode(frame.slice(lyricStart),enc).replace(/\\0/g,'').trim();
+   if(text)found=text;
+  }
+  pos+=size;
+ }
+ return found;
+}
 function parseLRC(raw){const out=[];for(const line of raw.split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];const text=line.replace(/\[[^\]]+\]/g,'').trim();if(!text||!tags.length)continue;for(const m of tags){const fraction=m[3]?(Number('0.'+m[3])):0;out.push({time:Number(m[1])*60+Number(m[2])+fraction,text});}}return out.sort((a,b)=>a.time-b.time)}
 function renderLyrics(time){const el=document.querySelector('#lyrics');if(!lyrics.length){el.innerHTML='<div class="faded"> </div><div>Load timestamped .LRC lyrics</div><div class="faded"> </div>';return;}let idx=-1;for(let i=0;i<lyrics.length;i++){if(lyrics[i].time<=time)idx=i;else break;}const prev=idx>0?lyrics[idx-1].text:'';const current=idx>=0?lyrics[idx].text:' ';const next=idx+1<lyrics.length?lyrics[idx+1].text:'';el.innerHTML=`<div class="faded"></div><div>${escapeHTML(current)}</div><div class="faded">${escapeHTML(next)}</div>`;}
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
