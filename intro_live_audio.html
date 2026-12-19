@@ -24,7 +24,7 @@
 <div id="stage"></div><div id="overlay"><div id="logo">DUN</div><div id="musicLayer"><div id="bars"></div><div id="lyrics"><div class="faded"> </div><div>Lyrics appear here</div><div class="faded"> </div></div></div></div>
 <div id="status">DUN INTRO · LIVE AUDIO READY</div>
 <div id="panel">
- <label for="audioFile">CHOOSE SONG</label><input id="audioFile" type="file" accept="audio/*">
+ <label for="audioFile">CHOOSE SONG</label><input id="audioFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg">
  <label for="lrcFile">LOAD .LRC LYRICS</label><input id="lrcFile" type="file" accept=".lrc,text/plain">
  <button id="start" disabled>PLAY INTRO + SONG</button><button id="pause" disabled>PAUSE</button>
  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek song"><span id="clock">0:00 / 0:00</span>
@@ -42,13 +42,13 @@ const audio=document.querySelector('#audio'),audioFile=document.querySelector('#
 let audioURL=null,lyrics=[],audioCtx=null,analyser=null,sourceNode=null,freq=null,seekDragging=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050608);scene.fog=new THREE.Fog(0x050608,8,18);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.05,100);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;host.appendChild(renderer.domElement);
+let renderer=null;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;host.appendChild(renderer.domElement);}catch(err){status.textContent='3D NOT AVAILABLE · AUDIO PLAYER STILL READY';console.error('DUN WebGL setup failed:',err);}
 scene.add(new THREE.HemisphereLight(0xe8efff,0x16131a,2.0));
 const key=new THREE.DirectionalLight(0xffffff,3.1);key.position.set(-2,-1,5);scene.add(key);
 const rim=new THREE.PointLight(0xffffff,55,12);rim.position.set(0,2.4,3.5);scene.add(rim);
 const fill=new THREE.PointLight(0xcbd8ff,20,9);fill.position.set(-3,-1,2.8);scene.add(fill);
 let model;
-new GLTFLoader().load('./DUN_Intro_Room_v01.glb',g=>{model=g.scene;scene.add(model);document.querySelector('#status').textContent='ROOM LOADED · CAMERA PREVIEW READY';},undefined,e=>{document.querySelector('#status').textContent='MODEL LOAD ERROR · CHECK GLB FILE';console.error(e);});
+if(renderer){new GLTFLoader().load('./DUN_Intro_Room_v01.glb',g=>{model=g.scene;scene.add(model);cameraAt(0);document.querySelector('#status').textContent='ROOM LOADED · CAMERA PREVIEW READY';},undefined,e=>{document.querySelector('#status').textContent='ROOM FILE COULD NOT LOAD · AUDIO STILL READY';console.error('DUN room load failed:',e);});}
 const shots=[
  {p:new THREE.Vector3(0,-2.65,2.05),t:new THREE.Vector3(-.25,1.48,1.85),f:52},
  {p:new THREE.Vector3(0,-1.95,2.22),t:new THREE.Vector3(-.20,1.55,2.35),f:44},
@@ -87,9 +87,9 @@ function animate(now){
   else{logo.style.opacity=0;music.style.opacity=String(Math.min(1,(t-1.28)/.4));}
   if(t>=3.2){running=false;}
   cameraAt(Math.min(t,2));
- }else if(!model){camera.position.set(0,-2.65,2.05);camera.lookAt(-.25,1.48,1.85);}
- renderer.render(scene,camera);
+ }else{cameraAt(0);}
+ if(renderer)renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(renderer)renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
