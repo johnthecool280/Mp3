@@ -31,8 +31,11 @@
  <div id="trackName">Choose an audio file to begin</div>
 </div><div id="hint">Your audio stays in this browser preview · no app files changed</div>
 <audio id="audio" preload="metadata" playsinline></audio>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'three';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const host=document.querySelector('#stage'),logo=document.querySelector('#logo'),music=document.querySelector('#musicLayer'),btn=document.querySelector('#start');
 const audio=document.querySelector('#audio'),audioFile=document.querySelector('#audioFile'),lrcFile=document.querySelector('#lrcFile'),pauseBtn=document.querySelector('#pause'),seek=document.querySelector('#seek'),clock=document.querySelector('#clock'),trackName=document.querySelector('#trackName'),status=document.querySelector('#status');
