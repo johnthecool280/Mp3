@@ -1244,7 +1244,7 @@ function spn(t){$('spdn').textContent=t}
 var P={buf:null,src:null,on:false,off:0,ct:0,r:1,rs:false,lr:0};
 var NV={on:false,el:null,file:null,url:''};
 function rateNow(){return(bypass&&!exporting)?1:$('spd').value/100}
-function isPlaying(){if(NV.on)return !NV.el.paused;return(P.buf&&!exporting)?P.on:!v.paused}
+function isPlaying(){if(NV.on)return !NV.el.paused;return(P.buf&&!exporting)?(P.on&&!!ac&&ac.state==='running'):!v.paused}
 function durT(){if(NV.on&&NV.el.duration>0)return NV.el.duration;return P.buf?P.buf.duration:(v.duration||0)}
 function curT(){
   if(NV.on)return NV.el.currentTime;
@@ -1254,14 +1254,26 @@ function upd(){
   var d=durT()||1,t=curT();$('t0').textContent=fmt(t);
   if(!seeking){$('sk').value=1000*t/d;fill($('sk'))}
   if(exporting)$('bi').style.width=(40*t/d)+'%';lyrSync();if(!isPlaying())drawDots()}
-function loop(){cancelAnimationFrame(P.lr);P.lr=requestAnimationFrame(function(){if(!P.on&&!(NV.on&&!NV.el.paused))return;upd();loop()})}
+function loop(){cancelAnimationFrame(P.lr);P.lr=requestAnimationFrame(function(){if(!(P.on&&ac&&ac.state==='running')&&!(NV.on&&!NV.el.paused))return;upd();loop()})}
+var playPending=false,playToken=0;
 function bPlay(btn){
-  if(P.on||!P.buf||!ac)return;
+  if(!P.buf||!ac||playPending)return;
+  if(P.on&&ac.state==='running')return;
+  // If iOS suspended the context, discard the stale source but keep its last position.
+  if(P.on){P.off=curT();P.on=false;P.src=null;killAll()}
   if(btn&&P.off>=P.buf.duration-.05)P.off=0;
-  killAll();var s=ac.createBufferSource();P.all=[s];s.buffer=P.buf;P.r=rateNow();s.playbackRate.value=P.r;s.connect(N.in);
-  s.onended=function(){if(P.src!==s)return;P.src=null;P.on=false;P.off=P.buf.duration;if(window.__rep&&!exporting){P.off=0;bPlay();return}ui(false);upd();draw(true)};
-  P.src=s;P.ct=ac.currentTime;P.on=true;s.start(0,Math.min(P.off,Math.max(0,P.buf.duration-.001)));
-  ui(true);draw();loop()}
+  var ctx=ac,token=++playToken;playPending=true;
+  var wake;try{wake=ctx.state==='running'?Promise.resolve():ctx.resume()}catch(e){wake=Promise.reject(e)}
+  Promise.resolve(wake).then(function(){
+    if(token!==playToken)return;playPending=false;
+    if(ctx!==ac||ctx.state!=='running'){ui(false);return}
+    if(P.on||!P.buf)return;
+    killAll();var s=ctx.createBufferSource();P.all=[s];s.buffer=P.buf;P.r=rateNow();s.playbackRate.value=P.r;s.connect(N.in);
+    s.onended=function(){if(P.src!==s)return;P.src=null;P.on=false;P.off=P.buf.duration;if(window.__rep&&!exporting){P.off=0;bPlay();return}ui(false);upd();draw(true)};
+    P.src=s;P.ct=ctx.currentTime;P.on=true;s.start(0,Math.min(P.off,Math.max(0,P.buf.duration-.001)));
+    ui(true);draw();loop()
+  }).catch(function(){if(token!==playToken)return;playPending=false;P.on=false;ui(false);upd()})
+}
 function killAll(){(P.all||[]).forEach(function(x){try{x.onended=null;x.stop()}catch(e){}try{x.disconnect()}catch(e){}});P.all=[]}
 function bStop(quiet){
   if(!P.on)return;
@@ -1449,7 +1461,7 @@ try{mq.addEventListener('change',function(){drawDots();lyrSync()})}catch(e){}
 $('chg').onclick=function(){$('f').value='';$('f').click()};
 
 function ui(p){$('vinyl').classList.toggle('spin',p);$('ip').classList.toggle('hide',p);$('ia').classList.toggle('hide',!p);$('pl').setAttribute('aria-label',p?'Pause':'Play');drawDots()}
-$('pl').onclick=function(){if(NV.on&&!document.hidden)window.__natOff();if(NV.on){var e=NV.el;if(e.paused){var pp=e.play();if(pp&&pp.catch)pp.catch(function(){});ui(true);loop()}else{e.pause();ui(false)}return}if(!ac)return;ac.resume();if(P.buf&&!exporting){if(P.on)bStop();else bPlay(true)}else{if(v.paused)v.play();else v.pause()}};
+$('pl').onclick=function(){if(NV.on&&!document.hidden)window.__natOff();if(NV.on){var e=NV.el;if(e.paused){var pp=e.play();if(pp&&pp.catch)pp.catch(function(){});ui(true);loop()}else{e.pause();ui(false)}return}if(!ac)return;if(P.buf&&!exporting){if(P.on&&ac.state==='running'){bStop();return}if(playPending){playToken++;playPending=false;ui(false);return}bPlay(true);return}if(v.paused){var ctx=ac,wake;try{wake=ctx.state==='running'?Promise.resolve():ctx.resume()}catch(e){wake=Promise.reject(e)}Promise.resolve(wake).then(function(){if(ctx===ac&&ctx.state==='running'&&v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){})}}).catch(function(){ui(false)})}else v.pause()};
 v.onplay=function(){ui(true);setRate();draw()};v.onpause=function(){ui(false)};
 v.ontimeupdate=function(){upd()};
 var seeking=false;
