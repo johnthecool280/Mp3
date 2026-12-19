@@ -24,8 +24,8 @@
 <div id="stage"></div><div id="overlay"><div id="logo">DUN</div><div id="musicLayer"><div id="bars"></div><div id="lyrics"><div class="faded"> </div><div>Lyrics appear here</div><div class="faded"> </div></div></div></div>
 <div id="status">DUN INTRO · LIVE AUDIO READY</div>
 <div id="panel">
- <label for="audioFile">CHOOSE SONG</label><input id="audioFile" type="file">
- <label for="lrcFile">LOAD .LRC LYRICS</label><input id="lrcFile" type="file">
+ <button id="chooseSong" type="button">CHOOSE SONG</button><input id="audioFile" type="file" style="display:none">
+ <button id="chooseLrc" type="button">LOAD .LRC LYRICS</button><input id="lrcFile" type="file" style="display:none">
  <button id="start" disabled>PLAY INTRO + SONG</button><button id="pause" disabled>PAUSE</button>
  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek song"><span id="clock">0:00 / 0:00</span>
  <div id="trackName">Choose an audio file to begin</div>
@@ -40,6 +40,8 @@ import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js
 const host=document.querySelector('#stage'),logo=document.querySelector('#logo'),music=document.querySelector('#musicLayer'),btn=document.querySelector('#start');
 const audio=document.querySelector('#audio'),audioFile=document.querySelector('#audioFile'),lrcFile=document.querySelector('#lrcFile'),pauseBtn=document.querySelector('#pause'),seek=document.querySelector('#seek'),clock=document.querySelector('#clock'),trackName=document.querySelector('#trackName'),status=document.querySelector('#status');
 let audioURL=null,lyrics=[],audioCtx=null,analyser=null,sourceNode=null,freq=null,seekDragging=false;
+document.querySelector('#chooseSong').addEventListener('click',()=>audioFile.click());
+document.querySelector('#chooseLrc').addEventListener('click',()=>lrcFile.click());
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050608);scene.fog=new THREE.Fog(0x050608,8,18);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.05,100);
 let renderer=null;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;host.appendChild(renderer.domElement);}catch(err){status.textContent='3D NOT AVAILABLE · AUDIO PLAYER STILL READY';console.error('DUN WebGL setup failed:',err);}
