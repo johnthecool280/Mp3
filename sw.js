@@ -1,4 +1,4 @@
-var CACHE='dun-v63';
+var CACHE='dun-v64';
 var CORE=['./','./index.html','./three_intro.js','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',function(event){
   event.waitUntil(caches.open(CACHE).then(function(cache){

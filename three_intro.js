@@ -158,7 +158,13 @@
         resize();
         window.addEventListener('resize',resize,{passive:true});
         loaded=true;
-        if(!root.classList.contains('vi-run'))root.classList.add('vi-3d-ready');
+        // The intro may already be running if the GLB took longer to download.
+        // Start the 3D sequence now instead of leaving the CSS fallback visible.
+        if(root.classList.contains('vi-run')){
+          start();
+        }else{
+          root.classList.add('vi-3d-ready');
+        }
       },undefined,function(err){
         loadFailed=true;
         console.warn('[DUN intro] Could not load Dun_Intro_Full_Scene.glb; using CSS fallback.',err);
