@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DUN Intro — Live Audio Preview</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050608;color:#fff;font-family:Arial,Helvetica,sans-serif}
+#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#overlay{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#logo{font-size:clamp(64px,17vw,180px);font-weight:900;letter-spacing:.13em;color:#fff;text-shadow:0 0 8px #fff,0 0 28px #fff,0 0 75px #dce8ff;opacity:0;transform:scale(.72);transition:none}
+#musicLayer{position:absolute;inset:0;opacity:0;transition:opacity .35s ease;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:4vh}
+#bars{height:64px;display:flex;align-items:center;gap:6px;margin-bottom:20px}
+.bar{width:5px;height:5px;min-height:4px;border-radius:8px;background:#fff;box-shadow:0 0 12px #fff;transition:height .055s linear}
+#lyrics{text-align:center;font-size:clamp(18px,3.2vw,34px);font-weight:600;letter-spacing:.035em;text-shadow:0 0 8px #fff,0 0 22px #dce8ff;line-height:1.5}
+#lyrics .faded{opacity:.32;font-size:.72em}
+#hint{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font-size:11px;letter-spacing:.04em;color:#cbd1dc;background:#101319dc;border:1px solid #ffffff25;border-radius:18px;padding:8px 12px;max-width:94vw;text-align:center}
+#panel{position:fixed;z-index:5;left:50%;bottom:48px;transform:translateX(-50%);width:min(520px,94vw);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px;border:1px solid #ffffff28;border-radius:16px;background:#080a0fdd;backdrop-filter:blur(12px)}
+#panel button,#panel label{position:static;transform:none;border:1px solid #ffffff55;border-radius:22px;background:#e9edf5;color:#080a10;font-weight:700;padding:9px 13px;font-size:12px;cursor:pointer}
+#panel button:disabled{opacity:.4}#panel input[type=file]{display:none}
+#trackName{width:100%;text-align:center;color:#dce2ec;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#seek{width:min(280px,65vw);accent-color:white}#clock{font-size:10px;color:#dce2ec;font-variant-numeric:tabular-nums}
+@media(max-height:520px){#panel{bottom:34px;padding:6px;gap:5px}#panel button,#panel label{padding:7px 10px}#hint{bottom:5px}#bars{margin-bottom:8px}}
+#start{position:fixed;z-index:4;left:50%;bottom:58px;transform:translateX(-50%);border:1px solid #ffffff80;border-radius:30px;background:#f4f6fb;color:#090b10;font-weight:700;padding:12px 22px;font-size:14px}
+#status{position:fixed;top:12px;left:12px;font-size:11px;color:#dce2ec;background:#101319bb;padding:7px 10px;border-radius:8px}
+</style></head><body>
+<div id="stage"></div><div id="overlay"><div id="logo">DUN</div><div id="musicLayer"><div id="bars"></div><div id="lyrics"><div class="faded"> </div><div>Lyrics appear here</div><div class="faded"> </div></div></div></div>
+<div id="status">DUN INTRO · LIVE AUDIO READY</div>
+<div id="panel">
+ <label for="audioFile">CHOOSE SONG</label><input id="audioFile" type="file" accept="audio/*">
+ <label for="lrcFile">LOAD .LRC LYRICS</label><input id="lrcFile" type="file" accept=".lrc,text/plain">
+ <button id="start" disabled>PLAY INTRO + SONG</button><button id="pause" disabled>PAUSE</button>
+ <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek song"><span id="clock">0:00 / 0:00</span>
+ <div id="trackName">Choose an audio file to begin</div>
+</div><div id="hint">Your audio stays in this browser preview · no app files changed</div>
+<audio id="audio" preload="metadata" playsinline></audio>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+const host=document.querySelector('#stage'),logo=document.querySelector('#logo'),music=document.querySelector('#musicLayer'),btn=document.querySelector('#start');
+const audio=document.querySelector('#audio'),audioFile=document.querySelector('#audioFile'),lrcFile=document.querySelector('#lrcFile'),pauseBtn=document.querySelector('#pause'),seek=document.querySelector('#seek'),clock=document.querySelector('#clock'),trackName=document.querySelector('#trackName'),status=document.querySelector('#status');
+let audioURL=null,lyrics=[],audioCtx=null,analyser=null,sourceNode=null,freq=null,seekDragging=false;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050608);scene.fog=new THREE.Fog(0x050608,8,18);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.05,100);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe8efff,0x16131a,2.0));
+const key=new THREE.DirectionalLight(0xffffff,3.1);key.position.set(-2,-1,5);scene.add(key);
+const rim=new THREE.PointLight(0xffffff,55,12);rim.position.set(0,2.4,3.5);scene.add(rim);
+const fill=new THREE.PointLight(0xcbd8ff,20,9);fill.position.set(-3,-1,2.8);scene.add(fill);
+let model;
+new GLTFLoader().load('./DUN_Intro_Room_v01.glb',g=>{model=g.scene;scene.add(model);document.querySelector('#status').textContent='ROOM LOADED · CAMERA PREVIEW READY';},undefined,e=>{document.querySelector('#status').textContent='MODEL LOAD ERROR · CHECK GLB FILE';console.error(e);});
+const shots=[
+ {p:new THREE.Vector3(0,-2.65,2.05),t:new THREE.Vector3(-.25,1.48,1.85),f:52},
+ {p:new THREE.Vector3(0,-1.95,2.22),t:new THREE.Vector3(-.20,1.55,2.35),f:44},
+ {p:new THREE.Vector3(0,-1.72,2.12),t:new THREE.Vector3(-.20,1.55,1.85),f:46}
+];
+function smooth(a,b,t){t=Math.max(0,Math.min(1,t));return a+(b-a)*(t*t*(3-2*t))}
+function cameraAt(time){
+ let seg=time<1.05?0:1, local=time<1.05?time/1.05:(time-1.05)/.95;
+ let u=smooth(0,1,local),a=shots[seg],b=shots[seg+1];
+ camera.position.lerpVectors(a.p,b.p,u);const target=new THREE.Vector3().lerpVectors(a.t,b.t,u);camera.lookAt(target);camera.fov=smooth(a.f,b.f,u);camera.updateProjectionMatrix();
+}
+let started=0,running=false;
+function reset(){started=performance.now();running=true;logo.style.opacity=0;music.style.opacity=0}
+const bars=document.querySelector('#bars'),barEls=[];for(let i=0;i<25;i++){let b=document.createElement('i');b.className='bar';b.style.height='5px';bars.appendChild(b);barEls.push(b)}
+function setupAudioGraph(){
+ if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC){status.textContent='AUDIO ANALYSIS NOT SUPPORTED IN THIS BROWSER';return false;}audioCtx=new AC();analyser=audioCtx.createAnalyser();analyser.fftSize=128;analyser.smoothingTimeConstant=.78;sourceNode=audioCtx.createMediaElementSource(audio);sourceNode.connect(analyser);analyser.connect(audioCtx.destination);freq=new Uint8Array(analyser.frequencyBinCount);}
+ if(audioCtx.state==='suspended')audioCtx.resume();return true;
+}
+audioFile.addEventListener('change',()=>{const f=audioFile.files?.[0];if(!f)return;if(audioURL)URL.revokeObjectURL(audioURL);audioURL=URL.createObjectURL(f);audio.src=audioURL;audio.load();trackName.textContent=f.name;btn.disabled=false;pauseBtn.disabled=false;status.textContent='SONG READY · LOAD LRC FOR TIMED LYRICS';});
+lrcFile.addEventListener('change',async()=>{const f=lrcFile.files?.[0];if(!f)return;const raw=await f.text();lyrics=parseLRC(raw);status.textContent=lyrics.length?`LYRICS LOADED · ${lyrics.length} TIMED LINES`:'NO TIMED LINES FOUND IN LRC';renderLyrics(0);});
+function parseLRC(raw){const out=[];for(const line of raw.split(/\r?\n/)){const tags=[...line.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];const text=line.replace(/\[[^\]]+\]/g,'').trim();if(!text||!tags.length)continue;for(const m of tags){const fraction=m[3]?(Number('0.'+m[3])):0;out.push({time:Number(m[1])*60+Number(m[2])+fraction,text});}}return out.sort((a,b)=>a.time-b.time)}
+function renderLyrics(time){const el=document.querySelector('#lyrics');if(!lyrics.length){el.innerHTML='<div class="faded"> </div><div>Load timestamped .LRC lyrics</div><div class="faded"> </div>';return;}let idx=-1;for(let i=0;i<lyrics.length;i++){if(lyrics[i].time<=time)idx=i;else break;}const prev=idx>0?lyrics[idx-1].text:'';const current=idx>=0?lyrics[idx].text:' ';const next=idx+1<lyrics.length?lyrics[idx+1].text:'';el.innerHTML=`<div class="faded"></div><div>${escapeHTML(current)}</div><div class="faded">${escapeHTML(next)}</div>`;}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmt(n){if(!Number.isFinite(n))return '0:00';return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')}
+btn.addEventListener('click',async()=>{if(!audio.src)return;try{setupAudioGraph();await audioCtx?.resume();await audio.play();reset();btn.textContent='REPLAY INTRO';status.textContent='PLAYING · LIVE AUDIO ANALYSIS';}catch(e){status.textContent='TAP PLAY AGAIN TO ALLOW AUDIO';console.warn(e);}});
+pauseBtn.addEventListener('click',()=>{if(audio.paused){audio.play();pauseBtn.textContent='PAUSE';}else{audio.pause();pauseBtn.textContent='RESUME';}});
+audio.addEventListener('ended',()=>{running=false;logo.style.opacity=0;music.style.opacity=1;pauseBtn.textContent='RESUME';status.textContent='SONG FINISHED';});
+audio.addEventListener('timeupdate',()=>{if(!seekDragging){seek.value=audio.duration?String(audio.currentTime/audio.duration*1000):'0';}clock.textContent=`${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;renderLyrics(audio.currentTime);});
+seek.addEventListener('pointerdown',()=>seekDragging=true);seek.addEventListener('pointerup',()=>seekDragging=false);seek.addEventListener('input',()=>{if(audio.duration)audio.currentTime=Number(seek.value)/1000*audio.duration;});
+function animate(now){
+ requestAnimationFrame(animate);
+ if(analyser&&freq){analyser.getByteFrequencyData(freq);const step=Math.max(1,Math.floor(freq.length/barEls.length));for(let i=0;i<barEls.length;i++){let sum=0;for(let j=0;j<step;j++)sum+=freq[i*step+j]||0;const v=sum/step/255;barEls[i].style.height=(5+v*66)+'px';barEls[i].style.opacity=String(.45+v*.55);}}
+ if(running){let t=(now-started)/1000;
+  if(t<.72){let k=t/.72;logo.style.opacity=String(Math.sin(k*Math.PI));logo.style.transform=`scale(${.72+.28*Math.min(1,k*2)})`;music.style.opacity=0;}
+  else if(t<1.28){logo.style.opacity=String(Math.max(0,1-(t-.72)/.56));logo.style.transform=`scale(${1+.18*(t-.72)/.56})`;music.style.opacity=0;}
+  else{logo.style.opacity=0;music.style.opacity=String(Math.min(1,(t-1.28)/.4));}
+  if(t>=3.2){running=false;}
+  cameraAt(Math.min(t,2));
+ }else if(!model){camera.position.set(0,-2.65,2.05);camera.lookAt(-.25,1.48,1.85);}
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
