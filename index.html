@@ -2268,7 +2268,10 @@ var p=0,anim=0,raf=0,uiOn=false,playing=false,curIdx=-9,go=false,lastDrag=0,skd=
 window.__tkSync=S.sy;
 function fillR(el){el.style.setProperty('--p',(100*(el.value-el.min)/(el.max-el.min))+'%')}
 function appVis(){return !$('app').classList.contains('hide')}
-function enabled(){return S.on&&appVis()&&!mq.matches}
+/* the Library view slides over the player; while it is open the content-mode pager must stay out of the way */
+function libOpen(){var L=$('lib');return !!L&&(L.style.visibility==='visible'||L.classList.contains('pl'))}
+function enabled(){return S.on&&appVis()&&!mq.matches&&!libOpen()}
+window.__tkRefresh=function(){refresh()};
 /* ---- pager: p = 0 home, 1 TikTok, 2 lyrics settings ---- */
 function setP(x){
   p=Math.max(0,Math.min(2,x));var w=window.innerWidth,a=Math.min(p,1);
@@ -2686,9 +2689,10 @@ function setL(x,snap){
   lib.style.transform='translate3d('+((lp-1)*W())+'px,0,0)';
   var wp=document.querySelector('.wrap');wp.style.transition=snap?'transform .34s cubic-bezier(.2,.8,.2,1),visibility .34s':'none';wp.style.transform=lp>0?'translate3d('+(lp*W())+'px,0,0)':'';clearTimeout(lt);if(lp>=1)lt=setTimeout(function(){if(lp>=1)document.documentElement.classList.add('libon')},snap?400:0);else document.documentElement.classList.remove('libon');clearTimeout(wt);wt=setTimeout(function(){wp.style.transition=''},snap?400:0);document.body.style.overflow=lp>0?'hidden':'';
   clearTimeout(vt);if(lp>0||snap)lib.style.visibility='visible';
-  if(!lp&&snap)vt=setTimeout(function(){if(!lp)lib.style.visibility='hidden'},380);
+  if(!lp&&snap)vt=setTimeout(function(){if(!lp){lib.style.visibility='hidden';if(window.__tkRefresh)window.__tkRefresh()}},380);
   else if(!lp)lib.style.visibility='hidden';
-  lib.setAttribute('aria-hidden',lp>0?'false':'true');if(!lp){side(false);closePlayer()}}
+  lib.setAttribute('aria-hidden',lp>0?'false':'true');if(!lp){side(false);closePlayer()}
+  if(window.__tkRefresh)window.__tkRefresh()}
 function blocked(t){return t&&t.closest&&t.closest('input,textarea,select,.car,.wh,#pv,.sheet,#intro,.tkpill,audio')}
 var g=null;
 document.addEventListener('touchstart',function(e){
