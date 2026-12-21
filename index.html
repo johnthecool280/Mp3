@@ -1200,6 +1200,7 @@ $('ab').textContent='Original';
 
 var __onF=function(e){
   var f=e.target.files&&e.target.files[0];if(!f)return;
+  scLibraryPlayback=false;window.__scnLibraryPlayback=false;
   cvOff();$('du').textContent='Loading\u2026';$('t1').textContent='0:00';
   bStop(true);P.buf=null;P.off=0;v.pause();if(v.src)URL.revokeObjectURL(v.src);
   cur=f;name=f.name.replace(/\.[^.]+$/,'')||'audio';$('nm').textContent=f.name;if(window.__tkName)window.__tkName();origName=name;$('rn').value=name;lyrSet([],'');lyrPanel(true);$('lq').value=lyrQuery(name);
@@ -2374,23 +2375,29 @@ window.__tkCover=function(u){tk.classList.toggle('hascv',!!u);document.body.clas
 (function(){var u=R.style.getPropertyValue('--cvu');window.__tkCover(u&&u!=='none'?u:null)})();
 /* ---- 3D room: intro (walk to table, pick the record off the shelf, drop the needle) + lounge ---- */
 var SC={st:0,cv:$('tkscene'),key:'',cover:null,lyon:false};
+var scLibraryPlayback=false;window.__scnLibraryPlayback=false;
 function scDS(){return window.DunScene}
 function trackKey(){return ($('nm').textContent||'')+'|'+($('du').textContent||'')}
 function tkName(){var e=$('tkfilename'),n=$('nm');if(e&&n)e.textContent=(n.textContent||'').replace(/\.(mp3|m4a|aac|wav|flac|ogg|opus|aiff?|mp4|m4v|mov|webm)$/i,'').trim()}
 window.__tkName=tkName;
 function scLyr(on){SC.lyon=on;tk.classList.toggle('lyon',on)}
 function scLoad(){
-  if(SC.st!==0||!S.on||!S.it||!scDS())return;SC.st=1;
+  if(SC.st!==0||!S.on||!S.it||!scDS()||libOpen()||scLibraryPlayback)return;SC.st=1;
   try{
     if(!scDS().init(SC.cv))throw new Error('no webgl2');
     scDS().load('dun-scene.glb').then(function(){
       SC.st=2;scDS().setCover(SC.cover);scDS().setPlaying(playing);
       scDS().onZoom=function(u){if(u>.5&&!SC.lyon)scLyr(true)};
-      if(S.it&&p>0){tk.classList.remove('simple');tk.classList.add('scene');scLyr(true);scDS().start()}
+      if(S.it&&p>0&&!libOpen()&&!scLibraryPlayback){tk.classList.remove('simple');tk.classList.add('scene');scLyr(true);scDS().start()}
     }).catch(function(e){SC.st=-1;if(window.__dbg)window.__dbg('scene failed '+(e&&e.message))})
   }catch(e){SC.st=-1;if(window.__dbg)window.__dbg('scene failed '+(e&&e.message))}}
 window.__scn=function(pp){
   if(!S.on)return;
+  if(libOpen()||scLibraryPlayback){
+    SC.cv.style.opacity=0;
+    if(SC.st===2&&scDS()){scDS().abort();scDS().stop()}
+    tk.classList.remove('scene','intro','go');tk.classList.add('simple');scLyr(true);tkName();return;
+  }
   if(!S.it){
     SC.cv.style.opacity=0;
     if(SC.st===2&&scDS()){scDS().abort();scDS().stop()}
@@ -2404,10 +2411,10 @@ window.__scn=function(pp){
   if(pp>.02)d.start();
   else{d.abort();d.stop();tk.classList.remove('intro');scLyr(true)}
   if(pp>.85&&playing&&!SC.key)SC.key=trackKey()};
-window.__scnPl=function(pl){var d=scDS();if(SC.st===2&&d)d.setPlaying(pl)};
+window.__scnPl=function(pl){var d=scDS();if(!libOpen()&&!scLibraryPlayback&&SC.st===2&&d)d.setPlaying(pl)};
 window.__scnCv=function(u){SC.cover=u;if(SC.st===2&&scDS())scDS().setCover(u)};
 window.__scnPlay=function(){
-  var d=scDS();if(SC.st!==2||!d||!S.it||playing||p<.85)return false;
+  var d=scDS();if(libOpen()||scLibraryPlayback||SC.st!==2||!d||!S.it||playing||p<.85)return false;
   if(d.state==='intro')return true;
   var key=trackKey();if(key===SC.key)return false;
   SC.key=key;d.pickLP(key);d.setCover(SC.cover);scLyr(false);showUI(false);tk.classList.add('intro');
@@ -2557,6 +2564,7 @@ function go(a,tries){
     if(document.hidden&&window.__nat&&window.__nat()&&window.__natOpen){window.__natOpen(nf);return}
     if(window.__nat&&window.__nat()&&window.__natOff)window.__natOff();
     window.__openFile(nf);
+    scLibraryPlayback=true;window.__scnLibraryPlayback=true;
     clearInterval(api);var n=0;api=setInterval(function(){n++;var D=window.__DUN;
       if(PA!==a){clearInterval(api);return}
       if(D&&D.durT()>0&&!D.isPlaying()&&!$('app').classList.contains('hide')){clearInterval(api);if(window.__dbg)window.__dbg('autoplay');$('pl').click()}else if(n>40){clearInterval(api);if(window.__dbg)window.__dbg('autoplay gave up | '+(window.__state&&window.__state()))}},150);
