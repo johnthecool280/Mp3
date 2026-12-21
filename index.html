@@ -2561,10 +2561,10 @@ function go(a,tries){
     if(PA!==a)return;var rec=(r&&r.file)?r:a;
     if(window.__dbg)window.__dbg('library opens: '+a.name);
     var nf=new File([rec.file],rec.fname||rec.name,{type:rec.file.type||''});
+    window.__scnLibraryPlayback=true;
     if(document.hidden&&window.__nat&&window.__nat()&&window.__natOpen){window.__natOpen(nf);return}
     if(window.__nat&&window.__nat()&&window.__natOff)window.__natOff();
     window.__openFile(nf);
-    window.__scnLibraryPlayback=true;
     clearInterval(api);var n=0;api=setInterval(function(){n++;var D=window.__DUN;
       if(PA!==a){clearInterval(api);return}
       if(D&&D.durT()>0&&!D.isPlaying()&&!$('app').classList.contains('hide')){clearInterval(api);if(window.__dbg)window.__dbg('autoplay');$('pl').click()}else if(n>40){clearInterval(api);if(window.__dbg)window.__dbg('autoplay gave up | '+(window.__state&&window.__state()))}},150);
