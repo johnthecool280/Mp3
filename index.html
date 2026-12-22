@@ -979,7 +979,7 @@ function open(){
     <div class="ctl"><div class="h"><label for="bass">Bass</label><output id="basso">0</output></div><input type="range" id="bass" min="0" max="100" value="0"><p>Adds weight and depth to the low end.</p></div>
     <div class="ctl"><div class="h"><label for="buz">Buzz</label><output id="buzo">0</output></div><input type="range" id="buz" min="0" max="100" value="0"><p>Adds a gritty, buzzy edge to the bass so you can hear it on a phone speaker.</p></div>
     <div class="ctl"><div class="h"><label for="clar">Clarity</label><output id="claro">0</output></div><input type="range" id="clar" min="0" max="100" value="0"><p>Makes voices and details crisper.</p></div>
-    <div class="ctl"><div class="h"><label for="loud">Loudness</label><output id="loudo">0</output></div><input type="range" id="loud" min="0" max="100" value="0"><p>Raises the volume and evens out quiet parts.</p></div>
+    <div class="ctl"><div class="h"><label for="vol">Volume</label><output id="volo">0 dB</output></div><input type="range" id="vol" min="-12" max="12" step="0.5" value="0"><p>Makes the song quieter or louder, in decibels. 0 dB is the original level.</p></div>
     <div class="ctl"><div class="h"><label for="spd">Speed</label><output id="spdo">1.00×</output></div><input type="range" id="spd" min="50" max="150" value="100" step="1"><div class="spdl" aria-hidden="true"><span>Slow</span><span>Speed</span></div><p>To increase the speed or slow down the speed</p><p id="spdn" role="status"></p></div>
     <div class="ab"><span>Hear the difference while playing</span><button class="btn soft" id="ab" aria-pressed="false">Original</button></div>
     </div></div>
@@ -1048,7 +1048,13 @@ function open(){
 (function(){
 var $=function(i){return document.getElementById(i)};
 var v=$('v'),ac=null,N={},has=false,bypass=false,exporting=false,busy=false,raf=0,out=null,name='audio';
-var PRE={natural:[0,0,0],bass:[75,15,45],voice:[10,75,45],loud:[40,40,85]};
+/* presets: [bass, clarity, volume in dB] */
+var PRE={natural:[0,0,0],bass:[75,15,3],voice:[10,75,3],loud:[40,40,6]};
+/* Volume is plain gain in dB. Range -12..+12 dB. Above 0 dB the existing -1 dB limiter and this peak guard keep the output from clipping:
+   the guard is transparent up to -1 dBFS and only rounds off peaks above it, so it can never exceed full scale. */
+function dbGain(d){return Math.pow(10,d/20)}
+function fmtDb(d){d=+d;var s=Math.abs(d)%1?Math.abs(d).toFixed(1):String(Math.abs(d));return(d>0?'+':d<0?'\u2212':'')+s+' dB'}
+function peakGuard(){var n=4096,c=new Float32Array(n),T=.891;for(var i=0;i<n;i++){var x=i*2/(n-1)-1,a=Math.abs(x);c[i]=a<=T?x:(x<0?-1:1)*(T+(1-T)*Math.tanh((a-T)/(1-T)))}return c}
 function fmt(t){t=Math.max(0,t||0);return Math.floor(t/60)+':'+('0'+Math.floor(t%60)).slice(-2)}
 function say(t){$('st').textContent=t}
 function fill(el){el.style.setProperty('--p',(100*(el.value-el.min)/(el.max-el.min))+'%')}
@@ -1070,12 +1076,12 @@ function build(){
   var s;try{s=ac.createMediaElementSource(v)}catch(e){s=ac.createGain()}
   N.low=bq('lowshelf',140);N.punch=bq('peaking',70,1);N.mud=bq('peaking',320,1);N.pres=bq('peaking',3200,.9);N.air=bq('highshelf',8000);
   N.pre=ac.createGain();
-  N.comp=ac.createDynamicsCompressor();N.comp.threshold.value=-34;N.comp.knee.value=12;N.comp.attack.value=.005;N.comp.release.value=.2;
+  N.comp=ac.createDynamicsCompressor();N.comp.ratio.value=1;N.comp.threshold.value=-34;N.comp.knee.value=12;N.comp.attack.value=.005;N.comp.release.value=.2;
   N.lim=ac.createDynamicsCompressor();N.lim.threshold.value=-1;N.lim.knee.value=0;N.lim.ratio.value=20;N.lim.attack.value=.001;N.lim.release.value=.1;
   N.an=ac.createAnalyser();N.an.fftSize=128;N.an.smoothingTimeConstant=.8;
   N.mon=ac.createGain();N.dest=ac.createMediaStreamDestination();
   N.in=ac.createGain();N.hl=bq('lowpass',120,.7);N.hh=bq('highpass',100,.7);N.sh=ac.createWaveShaper();N.sh.curve=curve();N.sh.oversample='2x';N.hg=ac.createGain();N.bz=buzzChain(ac);s.connect(N.in);N.in.connect(N.bz.i);N.bz.o.connect(N.pre);N.in.connect(N.low);N.in.connect(N.hl);N.hl.connect(N.sh);N.sh.connect(N.hh);N.hh.connect(N.hg);N.hg.connect(N.pre);N.low.connect(N.punch);N.punch.connect(N.mud);N.mud.connect(N.pres);N.pres.connect(N.air);N.air.connect(N.pre);N.pre.connect(N.comp);N.comp.connect(N.lim);
-  N.clip=ac.createWaveShaper();N.clip.curve=softc(0);N.clip.oversample='2x';N.lim.connect(N.clip);N.clip.connect(N.an);N.clip.connect(N.dest);N.clip.connect(N.mon);N.mon.connect(ac.destination);
+  N.clip=ac.createWaveShaper();N.clip.curve=peakGuard();N.clip.oversample='2x';N.lim.connect(N.clip);N.clip.connect(N.an);N.clip.connect(N.dest);N.clip.connect(N.mon);N.mon.connect(ac.destination);
 }
 async function extractAAC(f){
   var rd=async function(a,b){return new DataView(await f.slice(a,b).arrayBuffer())};
@@ -1174,24 +1180,23 @@ function setRate(){
     P.r=rt;try{v.defaultPlaybackRate=1;v.playbackRate=1}catch(x){}return}
   try{v.defaultPlaybackRate=rt;v.playbackRate=rt;v.preservesPitch=false;v.webkitPreservesPitch=false;v.mozPreservesPitch=false}catch(x){}}
 function apply(){
-  ['bass','buz','clar','loud'].forEach(function(k){fill($(k));$(k+'o').textContent=$(k).value});
+  ['bass','buz','clar','vol'].forEach(function(k){fill($(k));$(k+'o').textContent=k==='vol'?fmtDb($(k).value):$(k).value});
   fill($('spd'));$('spdo').textContent=($('spd').value/100).toFixed(2)+'\u00d7';setRate();
   if(!ac)return;
-  var b=$('bass').value/100,c=$('clar').value/100,l=$('loud').value/100,t=ac.currentTime;
+  var b=$('bass').value/100,c=$('clar').value/100,db=+$('vol').value,t=ac.currentTime;
   var z=$('buz').value/100;
-  if(bypass&&!exporting){b=c=l=z=0}
+  if(bypass&&!exporting){b=c=z=0;db=0}
   N.bz.d.gain.setTargetAtTime(12+z*140,t,.02);N.bz.g.gain.setTargetAtTime(z*3.2,t,.02);
   N.low.gain.setTargetAtTime(b*26,t,.02);N.punch.gain.setTargetAtTime(b*10,t,.02);N.hg.gain.setTargetAtTime(b*1.5,t,.02);
   N.mud.gain.setTargetAtTime(-c*3,t,.02);
   N.pres.gain.setTargetAtTime(c*6,t,.02);
   N.air.gain.setTargetAtTime(c*5,t,.02);
-  N.pre.gain.setTargetAtTime(Math.pow(10,(l*18)/20),t,.02);N.clip.curve=softc(l*1.6);
-  N.comp.ratio.setTargetAtTime(1+l*11,t,.02);
+  N.pre.gain.setTargetAtTime(dbGain(db),t,.02);
 }
-['bass','buz','clar','loud'].forEach(function(k){$(k).addEventListener('input',function(){
+['bass','buz','clar','vol'].forEach(function(k){$(k).addEventListener('input',function(){
   document.querySelectorAll('.seg button').forEach(function(b){b.setAttribute('aria-pressed','false')});apply()})});
 document.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){
-  var p=PRE[b.dataset.p];$('bass').value=p[0];$('clar').value=p[1];$('loud').value=p[2];$('buz').value=0;
+  var p=PRE[b.dataset.p];$('bass').value=p[0];$('clar').value=p[1];$('vol').value=p[2];$('buz').value=0;
   document.querySelectorAll('.seg button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});apply()}});
 (function(){var b=$('ehb'),e=$('ebody'),K='vtm-enhance-open';
 function set(o){e.classList.toggle('open',o);b.setAttribute('aria-expanded',o)}
@@ -1376,14 +1381,14 @@ function lock(on){$('go').disabled=$('pl').disabled=$('sk').disabled=on;$('go').
 function dec(ab){return new Promise(function(ok,no){var p=ac.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)})}
 function render(buf,sp){
   var rate=sp||$('spd').value/100,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(Math.min(2,buf.numberOfChannels),Math.max(1,Math.ceil(buf.length/rate)),buf.sampleRate),src=oc.createBufferSource();src.buffer=buf;src.playbackRate.value=rate;
-  var b=$('bass').value/100,c=$('clar').value/100,l=$('loud').value/100;var z=$('buz').value/100;if(sp){b=c=l=z=0}
+  var b=$('bass').value/100,c=$('clar').value/100,db=+$('vol').value;var z=$('buz').value/100;if(sp){b=c=z=0;db=0}
   var lo=bq('lowshelf',140,0,oc),pn=bq('peaking',70,1,oc),hl=bq('lowpass',120,.7,oc),hh=bq('highpass',100,.7,oc),sh=oc.createWaveShaper(),hg=oc.createGain(),mu=bq('peaking',320,1,oc),pr=bq('peaking',3200,.9,oc),ai=bq('highshelf',8000,0,oc);
   lo.gain.value=b*26;pn.gain.value=b*10;sh.curve=curve();sh.oversample='2x';hg.gain.value=b*1.5;mu.gain.value=-c*3;pr.gain.value=c*6;ai.gain.value=c*5;
-  var pg=oc.createGain();pg.gain.value=Math.pow(10,l*18/20);
+  var pg=oc.createGain();pg.gain.value=dbGain(db);
   var bz=buzzChain(oc);bz.d.gain.value=12+z*140;bz.g.gain.value=z*3.2;src.connect(bz.i);bz.o.connect(pg);
-  var cp=oc.createDynamicsCompressor();cp.threshold.value=-34;cp.knee.value=12;cp.attack.value=.005;cp.release.value=.2;cp.ratio.value=1+l*11;
+  var cp=oc.createDynamicsCompressor();cp.threshold.value=-34;cp.knee.value=12;cp.attack.value=.005;cp.release.value=.2;cp.ratio.value=1;
   var lm=oc.createDynamicsCompressor();lm.threshold.value=-1;lm.knee.value=0;lm.ratio.value=20;lm.attack.value=.001;lm.release.value=.1;
-  src.connect(lo);src.connect(hl);hl.connect(sh);sh.connect(hh);hh.connect(hg);hg.connect(pg);lo.connect(pn);pn.connect(mu);mu.connect(pr);pr.connect(ai);ai.connect(pg);pg.connect(cp);cp.connect(lm);var ck=oc.createWaveShaper();ck.curve=softc(l*1.6);ck.oversample='2x';lm.connect(ck);ck.connect(oc.destination);src.start();
+  src.connect(lo);src.connect(hl);hl.connect(sh);sh.connect(hh);hh.connect(hg);hg.connect(pg);lo.connect(pn);pn.connect(mu);mu.connect(pr);pr.connect(ai);ai.connect(pg);pg.connect(cp);cp.connect(lm);var ck=oc.createWaveShaper();ck.curve=peakGuard();ck.oversample='2x';lm.connect(ck);ck.connect(oc.destination);src.start();
   return new Promise(function(ok,no){oc.oncomplete=function(e){ok(e.renderedBuffer)};var p=oc.startRendering();if(p&&p.then)p.then(ok,no)})}
 function realtime(){return new Promise(function(ok,no){
   bStop();exporting=true;bypass=false;$('ab').setAttribute('aria-pressed','false');$('ab').textContent='Original';apply();N.mon.gain.value=0;
