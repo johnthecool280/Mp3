@@ -655,7 +655,8 @@ body.tkmv{overflow:hidden}
 @keyframes tkn{from{transform:translateY(14px)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.tl.cur .tw,.tl.cur .tw.sp,.tk.go .tksl,.tk.go .tkv{animation:none!important}.tk.go .tksl,.tk.go .tkv{opacity:1}.tk.go .tkv{transform:none}}
 #tkspec{display:none;position:absolute;inset:0;width:100%;height:100%}
-.tk.lyoff #tkspec{display:block}.tk.lyoff .tkly{transform:none;left:0;right:0}
+/* Spectrum bars hidden when Lyrics are off (owner request). Canvas + drawSpec() kept; restore by re-adding: .tk.lyoff #tkspec{display:block} */
+.tk.lyoff .tkly{transform:none;left:0;right:0}
 .tkbar{position:absolute;left:5vw;right:5vw;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);height:62px;display:flex;align-items:center;gap:12px;padding:0 20px 0 7px;border-radius:980px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);opacity:0;pointer-events:none;transition:opacity .4s ease}
 .tk.ui .tkbar{opacity:1;pointer-events:auto}
 .tkbar .play{width:48px;height:48px}
