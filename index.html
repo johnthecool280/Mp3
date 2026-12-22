@@ -2392,8 +2392,12 @@ var SC={st:0,cv:$('tkscene'),key:'',cover:null,lyon:false};
 window.__scnLibraryPlayback=false;
 function scDS(){return window.DunScene}
 function trackKey(){return ($('nm').textContent||'')+'|'+($('du').textContent||'')}
-function tkName(){var e=$('tkfilename'),n=$('nm');if(e&&n)e.textContent=(n.textContent||'').replace(/\.(mp3|m4a|aac|wav|flac|ogg|opus|aiff?|mp4|m4v|mov|webm)$/i,'').trim()}
+/* Content-mode display name. It is its own state, separate from the Convert-page name (#rn / name), which only drives the download name and MP3 title.
+   It starts as the loaded file's name (without extension) and is reset whenever a different file is loaded; setting it never touches the Convert name or the file itself. */
+var CN={src:null,name:''},EXT=/\.(mp3|m4a|aac|wav|flac|ogg|opus|aiff?|mp4|m4v|mov|webm)$/i;
+function tkName(){var e=$('tkfilename'),n=$('nm');if(!e||!n)return;var s=n.textContent||'';if(CN.src!==s){CN.src=s;CN.name=s.replace(EXT,'').trim()}e.textContent=CN.name}
 window.__tkName=tkName;
+window.__setContentName=function(t){t=String(t==null?'':t).replace(/[\r\n]+/g,' ').trim();CN.name=t||(CN.src||'').replace(EXT,'').trim();var e=$('tkfilename');if(e)e.textContent=CN.name};
 function scLyr(on){SC.lyon=on;tk.classList.toggle('lyon',on)}
 function scLoad(){
   if(SC.st!==0||!S.on||!S.it||!scDS()||libOpen()||window.__scnLibraryPlayback)return;SC.st=1;
