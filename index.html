@@ -1341,7 +1341,7 @@ $('lf').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   f.text().then(function(t){var ln=lrcParse(t);if(ln.length)lyrSet(ln,'');else lyrSet([],'That file has no timed lines. Use an .lrc file.')})
    .catch(function(){lyrSet([],'That file could not be read.')})});
-$('rn').addEventListener('input',function(){name=this.value.replace(/[\\\/:*?"<>|]+/g,'').trim()||origName});
+$('rn').addEventListener('input',function(){name=this.value.replace(/[\\\/:*?"<>|]+/g,'').trim()||origName;var title=document.getElementById('tkfilename');if(title)title.textContent=name;if(window.__setContentName)window.__setContentName(name)});
 window.__dd=drawDots;function drawDots(){
   cancelAnimationFrame(dr);
   var cv=$('dots');if(!cv||!cv.offsetParent)return;
