@@ -2887,7 +2887,10 @@ function card(name,cover,icon,go){var b=document.createElement('button'),i=docum
   if(cover)i.style.backgroundImage=bg(cover);else i.innerHTML=icon;t.textContent=name;b.appendChild(i);b.appendChild(t);b.onclick=go;return b}
 /* HOME-03: up to 7 recently played playlists; Add hides at 7; Random sits bottom-left */
 function grid(){
-  var t=lib.listTimes(),pls=lib.lists().filter(function(l){return t[l.id]}).sort(function(a,b){return t[b.id]-t[a.id]}).slice(0,7);
+  /* a playlist counts as played when a song was played from inside it, or when any of its songs has been played (covers playlists made before this tracking) */
+  var t=lib.listTimes(),st=lib.songTimes();
+  function when(l){var w=t[l.id]||0;(l.ids||[]).forEach(function(id){if(st[id]>w)w=st[id]});return w}
+  var pls=lib.lists().filter(function(l){return when(l)}).sort(function(a,b){return when(b)-when(a)}).slice(0,7);
   var items=pls.map(function(l){return card(l.name,l.cover,NOTE,function(){if(!busy)lib.openList(l.id)})});
   if(pls.length<7)items.unshift(card('Add playlist',null,PLUS,function(){lib.newList()}));
   var rnd=card('Random',null,SHUF,function(){lib.random()});
@@ -2902,6 +2905,14 @@ function songs(){
     if(a.cover)b.style.backgroundImage=bg(a.cover);else b.innerHTML=NOTE;n.textContent=a.name;b.appendChild(n);
     b.onclick=function(){lib.playSong(a,list)};row.appendChild(b)});
   row.dataset.first=list.length?list[0].id:'';if(first!==row.dataset.first)row.scrollLeft=0}
+/* MEM-020: a swipe or scroll that ends on a card must not count as a tap (it opened the player for a second) */
+(function(){var sx=0,sy=0,mv=false,sc=0;
+  window.addEventListener('scroll',function(){sc=performance.now()},{passive:true});
+  [$('hrow'),$('hgrid')].forEach(function(c){
+    c.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;mv=false},true);
+    c.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>8||Math.abs(e.clientY-sy)>8)mv=true},true);
+    c.addEventListener('scroll',function(){sc=performance.now()},{passive:true});
+    c.addEventListener('click',function(e){if(e.detail===0)return;var bad=mv||performance.now()-sc<180;mv=false;if(bad){e.preventDefault();e.stopPropagation()}},true)})})();
 window.__homeRender=function(){urls.forEach(function(u){URL.revokeObjectURL(u)});urls.length=0;grid();songs()};
 /* HOME-00 / HOME-08: the homepage is the first screen; Convert is one step away from it */
 function showHome(){H.classList.add('homeon');if(window.__tkRefresh)window.__tkRefresh()}
