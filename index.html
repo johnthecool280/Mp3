@@ -856,6 +856,8 @@ html.libon,html.libon body{overflow:hidden;overscroll-behavior:none}
 html.homeon .home{visibility:visible}
 html.homeon .wrap,html.homeon .wrap *{visibility:hidden!important}
 html.homeon,html.homeon body{overflow:hidden}
+/* pages that are fully covered or off-screen are hidden so they cost nothing and cannot flicker; audio keeps playing */
+html.libfull .home,html.libfull .wrap,html.libfull .wrap *,html.tkfull .home,html.tkfull .wrap,html.tkfull .wrap *{visibility:hidden!important}
 html.libon .home{visibility:hidden}
 html.homeon.hbar .home{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 106px)}
 .hin{max-width:588px;margin:0 auto}
@@ -2352,7 +2354,7 @@ window.__tkSync=S.sy;
 function fillR(el){el.style.setProperty('--p',(100*(el.value-el.min)/(el.max-el.min))+'%')}
 function appVis(){return !$('app').classList.contains('hide')}
 /* the Library view slides over the player; while it is open the content-mode pager must stay out of the way */
-function libOpen(){if(document.documentElement.classList.contains('homeon'))return true;var L=$('lib');return !!L&&(L.style.visibility==='visible'||L.classList.contains('pl'))}
+function libOpen(){var L=$('lib');return !!L&&(L.style.visibility==='visible'||L.classList.contains('pl'))}
 function enabled(){return S.on&&appVis()&&!mq.matches&&!libOpen()&&!window.__scnLibraryPlayback}
 window.__tkRefresh=function(){refresh()}
 /* ---- pager: p = 0 home, 1 TikTok, 2 lyrics settings ---- */
@@ -2361,7 +2363,9 @@ function setP(x){
   track.style.transform='translate3d('+((1-p)*w)+'px,0,0)';
   bg.style.opacity=a;
   tk.style.visibility=p>0?'visible':'hidden';tk.style.pointerEvents=p>0?'auto':'none';tk.setAttribute('aria-hidden',p>0?'false':'true');
-  wrap.style.transform=a>0?'translate3d('+(-a*w)+'px,0,0)':'';
+  var hm=document.getElementById('home'),mv=a>0?'translate3d('+(-a*w)+'px,0,0)':'';
+  wrap.style.transition='none';wrap.style.transform=mv;if(hm){hm.style.transition='none';hm.style.transform=mv}
+  document.documentElement.classList.toggle('tkfull',p>=.999);
   document.body.classList.toggle('tkmv',p>0);
   var pg=Math.round(p);[].forEach.call(pd.children,function(d,i){d.classList.toggle('on',i===pg)});
   pd.classList.toggle('off',pg===1&&!uiOn);
@@ -2378,7 +2382,7 @@ function refresh(){
   if(!enabled()&&p>0){cancelAnimationFrame(anim);setP(0)}}
 /* ---- swipe ---- */
 var g=null;
-function skip(t){return t&&t.closest&&t.closest('input,textarea,select,.car,.wh,#pv,.sheet,#intro,.cvbox,audio,.tkpill')}
+function skip(t){return t&&t.closest&&t.closest('input,textarea,select,.car,.wh,#pv,.sheet,#intro,.cvbox,audio,.tkpill,.hrow,.hgrow')}
 document.addEventListener('touchstart',function(e){
   g=null;if(!enabled()||e.touches.length!==1||$('sheet').classList.contains('open')||skip(e.target))return;
   cancelAnimationFrame(anim);var t=e.touches[0],n=performance.now();
@@ -2590,6 +2594,8 @@ window.__nav={
   done:function(tag){if(st.length&&st[st.length-1].tag===tag){st.pop();skip++;try{history.back()}catch(e){skip--}}}
 };
 window.addEventListener('popstate',function(){if(skip){skip--;return}var e=st.pop();if(e)e.close()});
+/* iPhone: a swipe from the very edge starts Safari's own back/forward animation, which shows a second copy of the page. Keep that gesture away; the app has its own swipes. */
+document.addEventListener('touchstart',function(e){var t=e.touches&&e.touches[0];if(t&&e.cancelable&&(t.clientX<=20||t.clientX>=window.innerWidth-20))e.preventDefault()},{passive:false});
 try{history.replaceState({dun:0},'')}catch(e){}
 })();
 </script>
@@ -2823,6 +2829,7 @@ function setL(x,snap){
   lib.style.transform='translate3d('+((lp-1)*W())+'px,0,0)';
   var wp=document.querySelector('.wrap');wp.style.transition=snap?'transform .34s cubic-bezier(.2,.8,.2,1),visibility .34s':'none';wp.style.transform=lp>0?'translate3d('+(lp*W())+'px,0,0)':'';var hm=$('home');hm.style.transition=wp.style.transition;hm.style.transform=wp.style.transform;H.classList.toggle('libvis',lp>0);clearTimeout(lt);if(lp>=1)lt=setTimeout(function(){if(lp>=1)document.documentElement.classList.add('libon')},snap?400:0);else document.documentElement.classList.remove('libon');clearTimeout(wt);wt=setTimeout(function(){wp.style.transition=''},snap?400:0);document.body.style.overflow=lp>0?'hidden':'';
   clearTimeout(vt);if(lp>0||snap)lib.style.visibility='visible';
+  clearTimeout(window.__lft);H.classList.remove('libfull');if(lp>=.999)window.__lft=setTimeout(function(){if(lp>=.999)H.classList.add('libfull')},snap?400:0);
   if(!lp&&snap)vt=setTimeout(function(){if(!lp){lib.style.visibility='hidden';if(window.__tkRefresh)window.__tkRefresh()}},380);
   else if(!lp)lib.style.visibility='hidden';
   lib.setAttribute('aria-hidden',lp>0?'false':'true');if(!lp){side(false);if(pFrom==='lib')closePlayer()}
