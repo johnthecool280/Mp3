@@ -2594,8 +2594,6 @@ window.__nav={
   done:function(tag){if(st.length&&st[st.length-1].tag===tag){st.pop();skip++;try{history.back()}catch(e){skip--}}}
 };
 window.addEventListener('popstate',function(){if(skip){skip--;return}var e=st.pop();if(e)e.close()});
-/* iPhone: a swipe from the very edge starts Safari's own back/forward animation, which shows a second copy of the page. Keep that gesture away; the app has its own swipes. */
-document.addEventListener('touchstart',function(e){var t=e.touches&&e.touches[0];if(t&&e.cancelable&&(t.clientX<=20||t.clientX>=window.innerWidth-20))e.preventDefault()},{passive:false});
 try{history.replaceState({dun:0},'')}catch(e){}
 })();
 </script>
