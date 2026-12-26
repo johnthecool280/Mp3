@@ -430,6 +430,29 @@ body{background:transparent!important}
 .sback svg{width:20px;height:20px}
 .dbody{max-height:0;opacity:0;overflow:hidden;margin-top:0;transition:max-height .5s ease,opacity .35s ease,margin-top .5s ease}
 .dbody.open{max-height:470px;opacity:1;margin-top:14px}
+#dispbody.open{max-height:620px}
+/* wallpapers: Theme row (Image / Wallpapers) and the Wallpapers panel */
+.wpt{margin-top:18px;text-align:center}
+.wpl{font-weight:600;font-size:.95rem;color:var(--mute,rgba(255,255,255,.62));margin-bottom:9px}
+.wpb{display:flex;gap:12px;justify-content:center}
+.dbtn.wpbt{width:auto;flex:1 1 0;max-width:172px;height:52px;padding:0 10px;font-size:18px;gap:8px}
+.dbtn.wpbt svg{width:22px;height:22px;transition:none}
+.dbtn.wpbt.on{border-color:#fff;background:rgba(255,255,255,.22)}
+.wpm{min-height:1.2em;margin:10px 0 0;font-size:.8rem;color:#ffb4b4}
+.wpan{position:fixed;inset:0;z-index:60;padding:calc(env(safe-area-inset-top,0px) + 10px) 18px 28px;background:rgba(6,7,12,.2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;overflow-y:auto;overscroll-behavior:contain;color:#fff}
+.wpan.open{opacity:1;visibility:visible;transition:opacity .3s}
+.wpin{max-width:620px;margin:0 auto}
+.wph{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.wph h2{margin:0;font-size:1.25rem;font-weight:700}
+.wpg{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wpc{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wpth{position:relative;display:block;aspect-ratio:852/1846;border-radius:22px;overflow:hidden;border:2px solid rgba(255,255,255,.22);background:#000 center/cover no-repeat;transition:border-color .2s,transform .15s,box-shadow .2s}
+.wpc:active .wpth{transform:scale(.98)}
+.wpc[aria-pressed=true] .wpth{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.28)}
+.wpck{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .2s,transform .2s}
+.wpc[aria-pressed=true] .wpck{opacity:1;transform:none}
+.wpck svg{width:16px;height:16px}
+.wpnm{display:block;margin-top:10px;font-weight:600}
 .dpan{padding:20px 10px 18px;border-radius:26px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.17);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 .car{position:relative;height:196px;perspective:1000px;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
 .car:active{cursor:grabbing}
@@ -1007,6 +1030,13 @@ function open(){
 <h3>Recently played</h3><div class="hrow" id="hrow"></div>
 </div></main>
 <script>document.documentElement.classList.add('homeon')</script>
+<input type="file" id="wpfile" accept="image/*" hidden>
+<div class="wpan" id="wpan" role="dialog" aria-modal="true" aria-label="Wallpapers" aria-hidden="true"><div class="wpin">
+<div class="wph"><button class="sback" id="wpback" type="button" aria-label="Back to display settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2>Wallpapers</h2></div>
+<div class="wpg">
+<button class="wpc" id="wpcN" type="button" aria-pressed="true"><span class="wpth"><i class="wpck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></i></span><span class="wpnm">Normal (Blurred)</span></button>
+<button class="wpc" id="wpcF" type="button" aria-pressed="false"><span class="wpth"><i class="wpck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></i></span><span class="wpnm">Flow (Black Ribbon)</span></button>
+</div></div></div>
 <div class="bgl" id="bgA"></div><div class="bgl" id="bgB"></div><div class="bgl" id="bgC"></div><div class="wrap">
 <button class="gear" id="gear" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <h1>DUN</h1>
@@ -1095,6 +1125,10 @@ function open(){
 <div class="cname" id="cname" aria-live="polite"></div>
 <div class="chex" id="chex"></div>
 <p class="chint">Swipe left or right to change the color</p>
+<div class="wpt"><div class="wpl">Theme</div><div class="wpb">
+<button class="dbtn wpbt" id="wpimg" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 9"/></svg>Image</button>
+<button class="dbtn wpbt" id="wpbtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M5 15c3-1 5 1 7 0s4-2 7-1"/></svg>Wallpapers</button>
+</div><p class="wpm" id="wpmsg" role="status" aria-live="polite"></p></div>
 </div>
 </div>
 <button class="dbtn" id="vbtn" aria-expanded="false" aria-controls="vbody">Vinyl <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -1731,7 +1765,7 @@ function render(){
 function paint(i,instant){
   document.documentElement.style.setProperty('--lab',T[i].sw);
   var n=top===A?B:A,o=top;
-  n.style.transition='none';n.style.opacity=0;n.style.background=T[i].bg;n.style.zIndex=-1;o.style.zIndex=-2;
+  n.style.transition='none';n.style.opacity=0;n.style.background=bgFor(i);n.style.zIndex=-1;o.style.zIndex=-2;
   void n.offsetWidth;
   n.style.transition=instant?'none':'opacity 1.1s ease';n.style.opacity=1;top=n;
   clearTimeout(tmo);tmo=setTimeout(function(){o.style.transition='none';o.style.opacity=0},instant?0:1200)}
@@ -1786,12 +1820,86 @@ dispbtn.addEventListener('click',function(){
   var on=dispbtn.getAttribute('aria-expanded')!=='true';
   dispbtn.setAttribute('aria-expanded',on?'true':'false');dbody.classList.toggle('open',on)});
 sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.className==='sin')closeS()});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet.classList.contains('open'))closeS()});
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if($('wpan').classList.contains('open'))closeW();else if(sheet.classList.contains('open'))closeS()});
 
 /* start with the saved color */
 var saved=null;try{saved=localStorage.getItem(KEY)}catch(e){}
 for(var i=0;i<N;i++)if(T[i].id===saved)idx=i;
 rot=-idx*STEP;curK=idx;label(idx);render();if(idx!==0)paint(idx,true);
+
+/* ---- Wallpapers: Normal (the blurred gradient above), Flow (black ribbon, tinted by the chosen color) or the user's own image ---- */
+var WPK='dun-wp',WP='normal',flowImg=null,flowBusy=null,custURL=null,fcache={},fkeys=[];
+var wpan=$('wpan'),wpbtn=$('wpbtn'),wpimg=$('wpimg'),wpfile=$('wpfile'),wpmsg=$('wpmsg'),wcN=$('wpcN'),wcF=$('wpcF'),wmt=0;
+var ACC={maroon:'#800000',gray:'#3A3A3C',beige:'#D9C7A3',bone:'#E8E4D6',red:'#C1121F',orange:'#E8590C',yellow:'#F2C200',green:'#1F9D4D',blue:'#1D4ED8',purple:'#7C2FC4'};
+function fw(){return Math.min(900,Math.round((screen.width||390)*(window.devicePixelRatio||1)))}
+function loadFlow(){
+  if(flowImg)return Promise.resolve(flowImg);
+  if(flowBusy)return flowBusy;
+  flowBusy=new Promise(function(ok){var im=new Image();im.onload=function(){flowImg=im;ok(im)};im.onerror=function(){flowBusy=null;ok(null)};im.src='dun-flow.jpg'});
+  return flowBusy}
+/* the master ribbon is neutral gray at the original brightness; each colour is applied as a soft multiply tint, so the shapes, shadows and lighting stay exactly as drawn and only the glow takes the colour */
+function tintOf(hex,s){
+  var n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,m=Math.max(r,g,b,1);
+  return 'rgb('+[r,g,b].map(function(v){return Math.round(255*(1-s*(1-v/m)))}).join(',')+')'}
+function flowURL(i,w){
+  if(!flowImg)return '';
+  var k=T[i].id+':'+w;if(fcache[k])return fcache[k];
+  var h=Math.round(w*flowImg.naturalHeight/flowImg.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h;
+  var x=c.getContext('2d');x.drawImage(flowImg,0,0,w,h);x.globalCompositeOperation='multiply';
+  var f;
+  if(T[i].id==='midnight'){f=x.createLinearGradient(0,0,0,h);f.addColorStop(0,tintOf('#8b6cd6',.65));f.addColorStop(.4,tintOf('#6f86d0',.65));f.addColorStop(1,tintOf('#5f9ac0',.6))}
+  else f=tintOf(ACC[T[i].id],.4);
+  x.fillStyle=f;x.fillRect(0,0,w,h);
+  var u=c.toDataURL('image/jpeg',.92);
+  fcache[k]=u;fkeys.push(k);if(fkeys.length>8)delete fcache[fkeys.shift()];
+  return u}
+function bgFor(i){
+  if(WP==='flow'&&flowImg)return 'url('+flowURL(i,fw())+') center/cover no-repeat #000';
+  if(WP==='custom'&&custURL)return 'linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)),url('+custURL+') center/cover no-repeat #000';
+  return T[i].bg}
+function wdb(){return new Promise(function(ok,no){var r=indexedDB.open('dun-bg',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
+function wput(b){return wdb().then(function(d){return new Promise(function(ok,no){var t=d.transaction('kv','readwrite');t.objectStore('kv').put(b,'img');t.oncomplete=function(){ok()};t.onerror=function(){no(t.error)}})})}
+function wget(){return wdb().then(function(d){return new Promise(function(ok){var q=d.transaction('kv').objectStore('kv').get('img');q.onsuccess=function(){ok(q.result||null)};q.onerror=function(){ok(null)}})}).catch(function(){return null})}
+function setCust(b){if(custURL){try{URL.revokeObjectURL(custURL)}catch(e){}}custURL=b?URL.createObjectURL(b):null}
+function prep(file){return new Promise(function(ok,no){
+  var u=URL.createObjectURL(file),im=new Image();
+  im.onload=function(){URL.revokeObjectURL(u);var s=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*s)),h=Math.max(1,Math.round(im.naturalHeight*s)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);c.toBlob(function(b){b?ok(b):no(new Error('encode'))},'image/jpeg',.88)};
+  im.onerror=function(){URL.revokeObjectURL(u);no(new Error('decode'))};im.src=u})}
+function wnote(t){wpmsg.textContent=t||'';clearTimeout(wmt);if(t)wmt=setTimeout(function(){wpmsg.textContent=''},5000)}
+function markW(){
+  wcN.setAttribute('aria-pressed',WP==='normal'?'true':'false');wcF.setAttribute('aria-pressed',WP==='flow'?'true':'false');
+  wpimg.classList.toggle('on',WP==='custom')}
+function thumbs(){
+  wcN.querySelector('.wpth').style.background=T[idx].bg;
+  loadFlow().then(function(){if(flowImg)wcF.querySelector('.wpth').style.background='url('+flowURL(idx,260)+') center/cover no-repeat #000'})}
+function setWP(m){
+  WP=m;try{localStorage.setItem(WPK,m)}catch(e){}
+  markW();
+  (m==='flow'?loadFlow():Promise.resolve()).then(function(){
+    if(m==='flow'&&!flowImg){WP='normal';markW();wnote('The Flow wallpaper could not load.')}
+    paint(idx,false)})}
+function openW(){
+  thumbs();markW();wpan.classList.add('open');wpan.setAttribute('aria-hidden','false');if('inert' in sheet)sheet.inert=true;
+  setTimeout(function(){try{$('wpback').focus({preventScroll:true})}catch(e){}},60)}
+function closeW(){
+  wpan.classList.remove('open');wpan.setAttribute('aria-hidden','true');if('inert' in sheet)sheet.inert=false;
+  try{wpbtn.focus({preventScroll:true})}catch(e){}}
+wpbtn.addEventListener('click',openW);
+$('wpback').addEventListener('click',closeW);
+wcN.addEventListener('click',function(){setWP('normal')});
+wcF.addEventListener('click',function(){setWP('flow')});
+wpimg.addEventListener('click',function(){wpfile.click()});
+wpfile.addEventListener('change',function(){
+  var f=wpfile.files&&wpfile.files[0];if(!f)return;
+  prep(f).then(function(b){return wput(b).catch(function(){}).then(function(){setCust(b);setWP('custom');wnote('')})})
+   .catch(function(){wnote('That image could not be used. Try a different one.')})
+   .then(function(){try{wpfile.value=''}catch(e){}})});
+/* start with the saved wallpaper */
+(function(){
+  var m=null;try{m=localStorage.getItem(WPK)}catch(e){}
+  if(m==='flow'){WP='flow';loadFlow().then(function(){if(flowImg)paint(idx,true);else{WP='normal'}markW()})}
+  else if(m==='custom'){wget().then(function(b){if(b){setCust(b);WP='custom';paint(idx,true)}markW()})}
+  markW()})();
 })();
 </script><script>
 (function(){
