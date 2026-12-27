@@ -2696,10 +2696,12 @@ setVb(S.vb);tkName();setP(0);refresh();
    Close functions must be safe to call twice. */
 (function(){
 var st=[],skip=0;
+/* iPhone and iPad: any history entry turns on Safari's own edge back/forward swipe. That gesture slides the page aside and shows a second copy of it, and it swallows taps that start within about 20 px of the screen edge (such as the first Recently played card). The app has its own gestures and close buttons, so on those devices it keeps no history at all and the system swipe has nothing to go back to. */
+var NOHIST=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 window.__nav={
-  push:function(tag,close){if(st.length&&st[st.length-1].tag===tag)return;st.push({tag:tag,close:close});try{history.pushState({dun:st.length},'')}catch(e){}},
+  push:function(tag,close){if(st.length&&st[st.length-1].tag===tag)return;st.push({tag:tag,close:close});if(NOHIST)return;try{history.pushState({dun:st.length},'')}catch(e){}},
   /* a screen closed itself (button or swipe): remove its history entry without closing anything else */
-  done:function(tag){if(st.length&&st[st.length-1].tag===tag){st.pop();skip++;try{history.back()}catch(e){skip--}}}
+  done:function(tag){if(st.length&&st[st.length-1].tag===tag){st.pop();if(NOHIST)return;skip++;try{history.back()}catch(e){skip--}}}
 };
 window.addEventListener('popstate',function(){if(skip){skip--;return}var e=st.pop();if(e)e.close()});
 try{history.replaceState({dun:0},'')}catch(e){}
